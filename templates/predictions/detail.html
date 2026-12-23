@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Prediction - {{ student.name }}{% endblock %}
+{% block content %}
+<main class="prediction-page">
+    <h1>Early-course risk prediction</h1>
+    <p>Student: <strong>{{ student.name }}</strong></p>
+
+    {% if status.synthetic_demo %}
+        <div class="alert alert-warning">
+            <strong>Synthetic demo model.</strong> Predictions use clearly labeled synthetic training data for UI testing only and are not validated real-world predictions.
+        </div>
+    {% elif status.available %}
+        <div class="alert">Model source: {{ status.source }}. Evaluation should be reviewed before operational use.</div>
+    {% else %}
+        <div class="alert alert-warning">{{ status.reason }}</div>
+    {% endif %}
+
+    <h2>Available pre-cutoff features</h2>
+    <dl>
+        <dt>Assessment mean</dt><dd>{{ "%.1f"|format(features.assessment_mean) }}%</dd>
+        <dt>Assessment count</dt><dd>{{ features.assessment_count }}</dd>
+        <dt>Attendance rate</dt><dd>{{ "%.1f"|format(features.attendance_rate) }}%</dd>
+        <dt>Assignment completion</dt><dd>{{ "%.1f"|format(features.assignment_completion) }}%</dd>
+        <dt>Learning activity</dt><dd>{{ features.learning_activity }} (no activity source connected)</dd>
+    </dl>
+
+    {% if status.available %}
+        <form method="post">
+            <button type="submit">Generate prediction</button>
+        </form>
+    {% endif %}
+
+    {% if result %}
+        <section>
+            <h2>Result</h2>
+            <p><strong>{{ "At risk" if result.at_risk else "Not at risk" }}</strong></p>
+            <p>Model probability: {{ "%.1f"|format(result.probability * 100) }}%</p>
+            {% if result.explanation %}
+                <h2>Explainable AI indicators</h2>
+                <p>{{ result.explanation.method }}</p>
+                <div class="prediction-contributions">
+                    {% for item in result.explanation.contributions %}
+                        <div>
+                            <span>{{ item.feature }}</span>
+                            <b>Actual: {{ "%.1f"|format(item.actual) }}</b>
+                            <small>Model contribution: {{ "%.4f"|format(item.contribution) }}</small>
+                        </div>
+                    {% endfor %}
+                </div>
+                <h3>Global feature importance</h3>
+                {% for item in result.explanation.global_importance %}
+                    <p>{{ item.feature }}: {{ "%.4f"|format(item.importance) }}</p>
+                {% endfor %}
+                <p><strong>Caution:</strong> These are model associations, not proof that changing an indicator will cause a risk outcome.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+    {% if status.available %}
+        <p><a href="{{ url_for('prediction_what_if', student_id=student.id) }}">Open What-if Learning Simulator</a></p>
+    {% endif %}
+</main>
+{% endblock %}

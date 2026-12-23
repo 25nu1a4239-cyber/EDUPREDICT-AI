@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Feedback - {{ student.name }}{% endblock %}
+{% block content %}
+<main class="feedback-page">
+    <header class="feedback-heading"><div><p class="eyebrow">Published feedback</p><h1>{{ student.name }}'s learning feedback</h1></div></header>
+    <section class="feedback-summary">
+        <article><span>Assessment average</span><strong>{{ indicators.assessment_average if indicators.assessment_average is not none else '—' }}{% if indicators.assessment_average is not none %}%{% endif %}</strong></article>
+        <article><span>Attendance</span><strong>{{ indicators.attendance_rate if indicators.attendance_rate is not none else '—' }}{% if indicators.attendance_rate is not none %}%{% endif %}</strong></article>
+        <article><span>Timetable sessions</span><strong>{{ timetable_count }}</strong></article>
+        <article><span>Interventions</span><strong>{{ intervention_counts.pending }} open · {{ intervention_counts.completed }} done</strong></article>
+    </section>
+    {% for record in records %}
+        <article class="panel published-feedback">
+            <div><span>{{ record.feedback_type|title }} · {{ record.created_at.strftime('%Y-%m-%d') }}</span><em>Published</em></div>
+            <pre>{{ record.content }}</pre>
+        </article>
+    {% else %}
+        <div class="panel">No published feedback is available for this student.</div>
+    {% endfor %}
+    <p><a href="{{ url_for('student_timetable', student_id=student.id) }}">View personalised timetable</a> · <a href="{{ url_for('student_interventions', student_id=student.id) }}">View interventions</a></p>
+</main>
+{% endblock %}

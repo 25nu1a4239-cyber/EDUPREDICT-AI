@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Learning Path | EduPredict AI</title><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/premium-dark.css') }}"></head>
+<body class="dashboard-body">
+<aside class="sidebar"><a class="brand" href="{{ url_for('student_dashboard') }}"><span class="brand-mark">E</span><span class="brand-name">EduPredict <b>AI</b></span></a><nav class="sidebar-nav"><p class="nav-label">My workspace</p><a class="nav-link" href="{{ url_for('student_dashboard') }}">⌂ Dashboard</a><a class="nav-link active" href="{{ url_for('student_learning_path') }}">🧭 My Learning Path</a><a class="nav-link" href="{{ url_for('student_risk') }}">⚠ Academic Risk</a></nav></aside>
+<div class="app-shell"><header class="topbar"><span></span><div class="account"><span class="avatar">{{ student.name[:1] }}</span><div><b>{{ student.name }}</b><small>{{ student.student_number }}</small></div></div></header>
+<main class="dashboard-main learning-path-page">
+    <section class="page-heading"><div><p class="eyebrow">Personalised journey</p><h1>My learning path</h1><p>Recommendations are generated from your stored marks and assessment labels.</p></div></section>
+    <form class="career-form" method="post"><input type="hidden" name="action" value="career_goal"><label>Career goal<input name="career_goal" value="{{ student.career_goal or '' }}" placeholder="e.g. Software developer"></label><button type="submit">Save goal</button></form>
+    {% if student.career_goal %}<div class="goal-card">Career goal: <b>{{ student.career_goal }}</b><small>Career goal is saved but is not used to invent academic subject gaps.</small></div>{% endif %}
+    <section class="learning-summary"><article><span>Progress</span><strong>{{ progress }}%</strong></article><article><span>Completed</span><strong>{{ completed }}/{{ topics|length }}</strong></article><article><span>Risk support indicator</span><strong>{{ category }}</strong></article></section>
+    <progress class="learning-progress" max="100" value="{{ progress }}"></progress>
+    {% for stage in ['Beginner','Intermediate','Advanced'] %}
+        {% set stage_topics=topics|selectattr('stage','equalto',stage)|list %}
+        {% if stage_topics %}
+            <section class="learning-stage">
+                <h2>{{ stage }}</h2>
+                <div class="topic-grid">
+                    {% for topic in stage_topics %}
+                        <article class="topic-card {{ 'completed' if topic.completed else '' }}">
+                            <div><span>{{ topic.subject.name if topic.subject else 'General' }}</span><em>{{ topic.source|replace('_',' ')|title }}</em></div>
+                            <h3>{{ topic.topic }}</h3>
+                            <p>{{ topic.learning_objective }}</p>
+                            <b>Resources</b><small>{{ topic.resources }}</small>
+                            <b>Practice task</b><small>{{ topic.practice_task }}</small>
+                            {% if topic.completed %}<strong class="completed-label">Completed{% if topic.completed_at %} · {{ topic.completed_at.strftime('%Y-%m-%d') }}{% endif %}</strong>
+                            {% else %}<form method="post" action="{{ url_for('complete_learning_topic',topic_id=topic.id) }}"><button type="submit">Mark completed</button></form>{% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+    {% endfor %}
+    {% if next_topic %}<div class="next-step"><b>Recommended next step</b><p>{{ next_topic.topic }} — {{ next_topic.learning_objective }}</p></div>{% endif %}
+</main></div>
+</body></html>

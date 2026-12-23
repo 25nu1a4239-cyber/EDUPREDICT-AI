@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | EduPredict AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-dark.css') }}">
+</head>
+<body class="dashboard-body">
+    <aside class="sidebar" id="sidebar">
+        <a class="brand" href="{{ url_for('dashboard') }}" aria-label="EduPredict AI dashboard">
+            <span class="brand-mark">E</span>
+            <span class="brand-name">EduPredict <b>AI</b></span>
+        </a>
+        <nav class="sidebar-nav" aria-label="Primary navigation">
+            <p class="nav-label">Workspace</p>
+            <a class="nav-link active" href="{{ url_for('dashboard') }}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
+            <a class="nav-link" href="{{ url_for('modules') }}"><span class="nav-icon">▦</span><span>All modules</span></a>
+            <a class="nav-link" href="{{ url_for('students') }}"><span class="nav-icon">♙</span><span>Students</span></a>
+            <a class="nav-link" href="{{ url_for('add_student') }}"><span class="nav-icon">＋</span><span>Add Student</span></a>
+            <a class="nav-link" href="{{ url_for('dashboard') }}#risk-section"><span class="nav-icon">◉</span><span>Risk Analysis</span></a>
+            <a class="nav-link" href="{{ url_for('dashboard') }}#alerts"><span class="nav-icon">◇</span><span>Alerts</span></a>
+            <p class="nav-label">Learning modules</p>
+            <a class="nav-link" href="{{ url_for('students') }}"><span class="nav-icon">◎</span><span>Learning gaps</span></a>
+            <a class="nav-link" href="{{ url_for('students') }}"><span class="nav-icon">▦</span><span>Study timetables</span></a>
+            <a class="nav-link" href="{{ url_for('intervention_dashboard') }}"><span class="nav-icon">✓</span><span>Interventions</span></a>
+            <a class="nav-link" href="{{ url_for('feedback_dashboard') }}"><span class="nav-icon">✉</span><span>Feedback</span></a>
+            <a class="nav-link" href="{{ url_for('reports') }}"><span class="nav-icon">▥</span><span>Progress reports</span></a>
+            <p class="nav-label">System</p>
+            <a class="nav-link" href="{{ url_for('test_page') }}"><span class="nav-icon">✓</span><span>System Test</span></a>
+            {% if session.get('user_id') %}
+                <a class="nav-link" href="{{ url_for('logout') }}"><span class="nav-icon">→</span><span>Logout</span></a>
+            {% else %}
+                <a class="nav-link" href="{{ url_for('login') }}"><span class="nav-icon">→</span><span>Login</span></a>
+            {% endif %}
+        </nav>
+        <div class="sidebar-status">
+            <span class="status-dot"></span>
+            <div><b>System operational</b><small>Database connected</small></div>
+        </div>
+    </aside>
+
+    <div class="app-shell">
+        <header class="topbar">
+            <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+            <form class="global-search" action="{{ url_for('students') }}" method="get">
+                <span>⌕</span>
+                <input name="search" type="search" placeholder="Search students..." aria-label="Search students">
+                <kbd>Ctrl K</kbd>
+            </form>
+            <div class="topbar-actions">
+                <a class="icon-button" href="{{ url_for('dashboard') }}#alerts" aria-label="View alerts">♢<span class="notification-dot"></span></a>
+                <div class="account">
+                    <span class="avatar">{{ (session.get('username') or 'A')[:1]|upper }}</span>
+                    <div><b>{{ session.get('username') or 'Admin' }}</b><small>Administrator</small></div>
+                </div>
+            </div>
+        </header>
+
+        <main class="dashboard-main">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-stack">
+                        {% for category, message in messages %}<div class="alert alert-{{ category }}">{{ message }}</div>{% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="page-heading">
+                <div>
+                    <p class="eyebrow">Analytics overview</p>
+                    <h1>Learning intelligence dashboard</h1>
+                    <p>Real-time academic performance and support insights.</p>
+                </div>
+                <a class="primary-button" href="{{ url_for('add_student') }}"><span>＋</span> Add student</a>
+            </section>
+
+            <section class="stats-grid" aria-label="Learning statistics">
+                <article class="stat-card accent-blue">
+                    <div class="stat-icon">♙</div>
+                    <div><p>Total students</p><h2 data-count="{{ dashboard_data.stats.total_students }}">{{ dashboard_data.stats.total_students }}</h2><span>Registered learners</span></div>
+                    <div class="stat-spark">↗</div>
+                </article>
+                <article class="stat-card accent-orange">
+                    <div class="stat-icon">◇</div>
+                    <div><p>Need support</p><h2 data-count="{{ dashboard_data.stats.support_students }}">{{ dashboard_data.stats.support_students }}</h2><span>Active risk indicators</span></div>
+                    <div class="stat-spark">↗</div>
+                </article>
+                <article class="stat-card accent-violet">
+                    <div class="stat-icon">✓</div>
+                    <div><p>Average marks</p><h2><span data-count="{{ dashboard_data.stats.average_marks }}">{{ dashboard_data.stats.average_marks }}</span>%</h2><span>Across assessments</span></div>
+                    <div class="stat-spark">↗</div>
+                </article>
+                <article class="stat-card accent-cyan">
+                    <div class="stat-icon">◷</div>
+                    <div><p>Attendance</p><h2><span data-count="{{ dashboard_data.stats.attendance }}">{{ dashboard_data.stats.attendance }}</span>%</h2><span>Recorded present rate</span></div>
+                    <div class="stat-spark">↗</div>
+                </article>
+                <article class="stat-card accent-green">
+                    <div class="stat-icon">▤</div>
+                    <div><p>Assignments</p><h2><span data-count="{{ dashboard_data.stats.assignment_completion }}">{{ dashboard_data.stats.assignment_completion }}</span>%</h2><span>Completion rate</span></div>
+                    <div class="stat-spark">↗</div>
+                </article>
+            </section>
+
+            <section class="analytics-grid" id="risk-section">
+                <article class="panel risk-panel">
+                    <div class="panel-heading">
+                        <div><p class="eyebrow">Prediction model</p><h2>Student risk distribution</h2></div>
+                        <span class="live-badge">Live</span>
+                    </div>
+                    <div class="chart-wrap doughnut-wrap"><canvas id="riskChart"></canvas></div>
+                    <div class="chart-legend" id="riskLegend"></div>
+                </article>
+                <article class="panel performance-panel">
+                    <div class="panel-heading">
+                        <div><p class="eyebrow">Academic overview</p><h2>Subject performance</h2></div>
+                        <span class="panel-period">Average score</span>
+                    </div>
+                    <div class="chart-wrap"><canvas id="subjectChart"></canvas></div>
+                </article>
+            </section>
+
+            <section class="bottom-grid">
+                <article class="panel alerts-panel" id="alerts">
+                    <div class="panel-heading">
+                        <div><p class="eyebrow">Attention required</p><h2>Recent alerts</h2></div>
+                        <a href="{{ url_for('students') }}">View students</a>
+                    </div>
+                    <div class="alert-list">
+                        {% for alert in alerts %}
+                            <a class="alert-row" href="{{ url_for('student_profile', student_id=alert.student_id) }}">
+                                <span class="alert-symbol {{ alert.priority }}">{{ alert.priority[:1]|upper }}</span>
+                                <div><b>{{ alert.title }}</b><small>{{ alert.student.name }} · {{ alert.status|replace('_', ' ')|title }}</small></div>
+                                <time>{{ alert.created_at.strftime('%b %d') if alert.created_at else '' }}</time>
+                            </a>
+                        {% else %}
+                            <div class="empty-state"><span>✓</span><b>No active alerts</b><small>Interventions will appear here when they are opened.</small></div>
+                        {% endfor %}
+                    </div>
+                </article>
+                <article class="panel quick-panel">
+                    <div class="panel-heading">
+                        <div><p class="eyebrow">Shortcuts</p><h2>Quick navigation</h2></div>
+                    </div>
+                    <div class="quick-grid">
+                        <a href="{{ url_for('modules') }}"><span>▦</span><b>All modules</b><small>One-link module hub</small></a>
+                        <a href="{{ url_for('students') }}"><span>♙</span><b>Student directory</b><small>Search and filter</small></a>
+                        <a href="{{ url_for('add_student') }}"><span>＋</span><b>Add student</b><small>Create a record</small></a>
+                        <a href="{{ url_for('dashboard') }}#risk-section"><span>◉</span><b>Risk analysis</b><small>View distributions</small></a>
+                        <a href="{{ url_for('intervention_dashboard') }}"><span>✓</span><b>Interventions</b><small>Tasks and outcomes</small></a>
+                        <a href="{{ url_for('feedback_dashboard') }}"><span>✉</span><b>Feedback</b><small>Review and publish</small></a>
+                        <a href="{{ url_for('reports') }}"><span>▥</span><b>Progress reports</b><small>Charts and CSV export</small></a>
+                        <a href="{{ url_for('test_page') }}"><span>✓</span><b>System test</b><small>Check application</small></a>
+                    </div>
+                </article>
+            </section>
+        </main>
+    </div>
+
+    <script id="dashboard-data" type="application/json">{{ dashboard_data | tojson }}</script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

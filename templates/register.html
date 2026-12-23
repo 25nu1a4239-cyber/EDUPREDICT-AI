@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Student Registration - EduPredict AI{% endblock %}
+{% block content %}
+<main>
+    <h1>Student Registration</h1>
+    <form method="post">
+        <h2>User account</h2>
+        <label>Username <input name="username" required minlength="3" maxlength="80"></label>
+        <label>Email <input type="email" name="email" required maxlength="120"></label>
+        <label>Password <input type="password" name="password" required minlength="8"></label>
+        <label>Confirm password <input type="password" name="confirmation" required minlength="8"></label>
+        <h2>Student details</h2>
+        <label>Name <input name="name" required maxlength="120"></label>
+        <label>Student number <input name="student_number" required maxlength="50"></label>
+        <label>Grade <input name="grade" required maxlength="30"></label>
+        <label>Section <input name="section" maxlength="30"></label>
+        <label>Date of birth <input type="date" name="date_of_birth"></label>
+        <label>Phone <input name="phone" maxlength="30"></label>
+        <label>Address <input name="address" maxlength="255"></label>
+        <button type="submit">Register</button>
+    </form>
+</main>
+{% endblock %}

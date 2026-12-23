@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if student else 'Add' }} Student - EduPredict AI{% endblock %}
+{% block content %}
+<main>
+    <h1>{{ 'Edit' if student else 'Add' }} Student</h1>
+    <form method="post">
+        <label>Student number
+            <input name="student_number" required maxlength="50" value="{{ student.student_number if student else request.form.get('student_number', '') }}">
+        </label>
+        <label>Name
+            <input name="name" required maxlength="120" value="{{ student.name if student else request.form.get('name', '') }}">
+        </label>
+        <label>Email
+            <input type="email" name="email" required maxlength="120" value="{{ student.email if student else request.form.get('email', '') }}">
+        </label>
+        <label>Grade
+            <input name="grade" required maxlength="30" value="{{ student.grade if student else request.form.get('grade', '') }}">
+        </label>
+        <label>Section
+            <input name="section" maxlength="30" value="{{ student.section if student else request.form.get('section', '') }}">
+        </label>
+        <label>Date of birth
+            <input type="date" name="date_of_birth" value="{{ student.date_of_birth.isoformat() if student and student.date_of_birth else request.form.get('date_of_birth', '') }}">
+        </label>
+        <label>Phone
+            <input name="phone" maxlength="30" value="{{ student.phone if student else request.form.get('phone', '') }}">
+        </label>
+        <label>Address
+            <input name="address" maxlength="255" value="{{ student.address if student else request.form.get('address', '') }}">
+        </label>
+        <label>
+            <input type="checkbox" name="active" {% if not student or student.active %}checked{% endif %}>
+            Active
+        </label>
+        <button type="submit">{{ 'Save changes' if student else 'Add student' }}</button>
+        <a href="{{ url_for('students') }}">Cancel</a>
+    </form>
+</main>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Students - EduPredict AI{% endblock %}
+{% block content %}
+<main>
+    <h1>Students</h1>
+    <p><a href="{{ url_for('add_student') }}">Add student</a></p>
+    <form method="get">
+        <label>Search
+            <input name="search" value="{{ request.args.get('search', '') }}">
+        </label>
+        <label>Grade
+            <select name="grade">
+                <option value="">All grades</option>
+                {% for grade in grades %}
+                    <option value="{{ grade }}" {% if request.args.get('grade') == grade %}selected{% endif %}>{{ grade }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Status
+            <select name="status">
+                <option value="">All statuses</option>
+                <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>Active</option>
+                <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>Inactive</option>
+            </select>
+        </label>
+        <button type="submit">Filter</button>
+        <a href="{{ url_for('students') }}">Clear</a>
+    </form>
+    <table>
+        <thead><tr><th>Number</th><th>Name</th><th>Email</th><th>Grade</th><th>Section</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for student in students %}
+            <tr>
+                <td>{{ student.student_number }}</td>
+                <td><a href="{{ url_for('student_profile', student_id=student.id) }}">{{ student.name }}</a></td>
+                <td>{{ student.email }}</td>
+                <td>{{ student.grade }}</td>
+                <td>{{ student.section or '-' }}</td>
+                <td>{{ 'Active' if student.active else 'Inactive' }}</td>
+                <td>
+                    <a href="{{ url_for('edit_student', student_id=student.id) }}">Edit</a>
+                    <form action="{{ url_for('delete_student', student_id=student.id) }}" method="post" onsubmit="return confirm('Delete this student?');">
+                        <button type="submit">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="7">No students found.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</main>
+{% endblock %}

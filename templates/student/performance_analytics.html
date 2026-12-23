@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Performance Analytics | EduPredict AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-dark.css') }}">
+</head>
+<body class="dashboard-body">
+<aside class="sidebar"><a class="brand" href="{{ url_for('student_dashboard') }}"><span class="brand-mark">E</span><span class="brand-name">EduPredict <b>AI</b></span></a>
+<nav class="sidebar-nav"><p class="nav-label">My workspace</p>
+<a class="nav-link" href="{{ url_for('student_dashboard') }}">⌂ My Dashboard</a>
+<a class="nav-link" href="{{ url_for('student_overview') }}">◫ Student Overview</a>
+<a class="nav-link active" href="{{ url_for('student_performance_analytics') }}">▥ Performance Analytics</a>
+<a class="nav-link" href="{{ url_for('student_risk') }}">⚠ My Academic Risk</a>
+</nav></aside>
+<div class="app-shell">
+<header class="topbar"><span></span><div class="account"><span class="avatar">{{ student.name[:1] }}</span><div><b>{{ student.name }}</b><small>{{ student.student_number }}</small></div></div></header>
+<main class="dashboard-main performance-page">
+    <section class="page-heading"><div><p class="eyebrow">Recorded academic performance</p><h1>Performance analytics</h1><p>{{ student.name }} · {{ student.department or 'Department unavailable' }}</p></div></section>
+    {% if not analytics.subject_marks %}<div class="alert alert-warning">No subject marks are recorded for this student.</div>{% endif %}
+    <section class="stats-grid performance-stats">
+        <article class="stat-card accent-blue"><p>Average marks</p><h2>{{ analytics.average if analytics.average is not none else 'N/A' }}{% if analytics.average is not none %}%{% endif %}</h2></article>
+        <article class="stat-card accent-green"><p>Strongest subject</p><h2>{{ analytics.strongest.subject if analytics.strongest else 'N/A' }}</h2><span>{% if analytics.strongest %}{{ analytics.strongest.percentage }}%{% endif %}</span></article>
+        <article class="stat-card accent-orange"><p>Weakest subject</p><h2>{{ analytics.weakest.subject if analytics.weakest else 'N/A' }}</h2><span>{% if analytics.weakest %}{{ analytics.weakest.percentage }}%{% endif %}</span></article>
+    </section>
+    <section class="analytics-grid">
+        <article class="panel"><h2>Subject-wise marks</h2><div class="performance-chart"><canvas id="subjectBarChart"></canvas></div></article>
+        <article class="panel"><h2>Performance percentage</h2><div class="performance-chart"><canvas id="subjectLineChart"></canvas></div></article>
+    </section>
+    <section class="analytics-grid">
+        <article class="panel"><h2>Assessment history</h2><div class="performance-chart"><canvas id="historyChart"></canvas></div></article>
+        <article class="panel"><h2>Explanation & suggestions</h2><ul class="performance-explanation">{% for explanation in analytics.explanations %}<li>{{ explanation }}</li>{% endfor %}</ul></article>
+    </section>
+</main></div>
+<script id="performanceSubjectLabels" type="application/json">{{ analytics.subject_marks|map(attribute='subject')|list|tojson }}</script>
+<script id="performanceSubjectMarks" type="application/json">{{ analytics.subject_marks|map(attribute='marks')|list|tojson }}</script>
+<script id="performanceSubjectPercentages" type="application/json">{{ analytics.subject_marks|map(attribute='percentage')|list|tojson }}</script>
+<script id="performanceHistoryLabels" type="application/json">{{ analytics.history|map(attribute='date')|list|tojson }}</script>
+<script id="performanceHistoryValues" type="application/json">{{ analytics.history|map(attribute='percentage')|list|tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/performance_analytics.js') }}"></script>
+</body>
+</html>

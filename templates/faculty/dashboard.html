@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Faculty Overview | CampusMind ECAP</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/edupredict-ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/faculty_overview.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-dark.css') }}">
+</head>
+<body class="faculty-overview-body">
+{% include "partials/topbar.html" %}
+<main class="faculty-overview-main">
+    <header class="overview-heading">
+        <div>
+            <p class="overview-eyebrow">Faculty overview</p>
+            <h1>Good {{ greeting }}, {{ faculty.name if faculty else user.username }}</h1>
+            <p>{{ today.strftime('%A, %d %B %Y') }} · {{ faculty.department if faculty else 'Department unavailable' }}</p>
+        </div>
+        <a class="overview-primary" href="{{ url_for('faculty_assignments') }}">Review assignments</a>
+    </header>
+
+    <section class="overview-stats">
+        <article><span>Total students</span><strong>{{ students|length }}</strong><small>Active students in your department</small></article>
+        <article><span>Average attendance</span><strong>{{ average_attendance }}%</strong><small>Recorded attendance percentage</small></article>
+        <article><span>Average marks</span><strong>{{ average_marks }}%</strong><small>Recorded assessment average</small></article>
+        <article class="risk-low"><span>Low risk</span><strong>{{ risk_counts.Low }}</strong><small>Current support category</small></article>
+        <article class="risk-medium"><span>Medium risk</span><strong>{{ risk_counts.Medium }}</strong><small>Additional monitoring useful</small></article>
+        <article class="risk-high"><span>High risk</span><strong>{{ risk_counts.High }}</strong><small>Timely faculty review needed</small></article>
+    </section>
+
+    <section class="overview-grid workload-grid">
+        <article class="overview-card workload-card">
+            <div class="card-heading"><div><p class="overview-eyebrow">Workload</p><h2>Keep Teaching Time Intentional</h2></div><span class="workload-status {{ workload.workload_status|lower }}">{{ workload.workload_status }}</span></div>
+            <div class="workload-summary">
+                <div><span>Teaching hours</span><b>{{ workload.weekly_hours }}h</b></div>
+                <div><span>Assigned sections</span><b>{{ assigned_sections|length }}</b></div>
+                <div><span>Pending tasks</span><b>{{ pending_tasks|length }}</b></div>
+                <div><span>Available today</span><b>{{ workload.available_hours }}h</b></div>
+            </div>
+            <div class="workload-progress"><span style="width:{{ workload.workload_percentage }}%"></span></div>
+            <small>Workload: {{ workload.workload_percentage }}% of a 40-hour week</small>
+        </article>
+        <article class="overview-card next-step-card">
+            <p class="overview-eyebrow">AI time management</p>
+            <h2>One Useful Next Step</h2>
+            <p>{{ next_step }}</p>
+            <div class="next-step-metrics">
+                <span>{{ workload.available_hours }}h available today</span>
+                <span>{{ pending_tasks|length }} evaluation tasks</span>
+            </div>
+            <div class="card-actions"><a href="#ai-plan">View Recommendations</a><a href="{{ url_for('faculty_feedback_history') }}">Feedback History</a></div>
+        </article>
+    </section>
+
+    <section class="overview-grid schedule-grid" id="today-schedule">
+        <article class="overview-card schedule-card">
+            <div class="card-heading"><div><p class="overview-eyebrow">Today's schedule</p><h2>{{ today.strftime('%A, %d %B') }}</h2></div><a href="#today-schedule">Open timetable</a></div>
+            <div class="schedule-list">
+                {% for session in workload.today_sessions %}
+                    <div class="schedule-row">
+                        <time>{{ session.start_time.strftime('%H:%M') }}–{{ session.end_time.strftime('%H:%M') }}</time>
+                        <div><b>{{ session.subject.name if session.subject else 'Subject unavailable' }}</b><small>{{ session.room or 'Room unavailable' }} · {{ session.topic or 'Scheduled period' }}</small></div>
+                    </div>
+                {% else %}
+                    <div class="available-period"><b>No scheduled class found</b><small>{{ workload.available_hours }} hours currently available</small></div>
+                {% endfor %}
+                <div class="lunch-break"><time>12:30–13:30</time><b>Lunch break</b></div>
+            </div>
+        </article>
+        <article class="overview-card sections-card">
+            <p class="overview-eyebrow">My sections</p>
+            <h2>Assigned Sections</h2>
+            <div class="section-labels">
+                {% for section in assigned_sections %}<span>{{ section }}</span>{% else %}<p>No assigned sections found in existing assignment records.</p>{% endfor %}
+            </div>
+            <div class="section-summary"><span>{{ assigned_sections|length }} assigned sections</span><span>{{ workload.weekly_sessions|length }} weekly periods</span></div>
+        </article>
+    </section>
+
+    <section class="overview-grid analytics-grid">
+        <article class="overview-card">
+            <div class="card-heading"><div><p class="overview-eyebrow">Weekly analytics</p><h2>Teaching Periods + Due Tasks</h2></div></div>
+            <div class="overview-chart"><canvas id="weeklyWorkloadChart"></canvas></div>
+        </article>
+        <article class="overview-card" id="ai-plan">
+            <div class="card-heading"><div><p class="overview-eyebrow">AI recommended plan</p><h2>What Needs Attention</h2></div></div>
+            <h3>Pending</h3>
+            <div class="plan-list">
+                {% for task in pending_plan %}
+                    <div><span class="priority-dot {{ task.priority|lower }}"></span><b>{{ task.title }}</b><small>{{ task.student }} · {{ task.priority }}</small></div>
+                {% else %}
+                    <p>No pending academic task found.</p>
+                {% endfor %}
+            </div>
+            <h3>Completed</h3>
+            <div class="plan-list completed">
+                {% for task in completed_plan %}
+                    <div><span class="priority-dot completed"></span><b>{{ task.title }}</b><small>{{ task.priority }}</small></div>
+                {% else %}
+                    <p>No completed plan items found.</p>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+
+    <section class="overview-card pending-tasks-card">
+        <div class="pending-task-heading">
+            <div>
+                <p class="overview-eyebrow">Pending academic tasks</p>
+                <h2>What Needs Attention</h2>
+                <p>Assignment evaluations awaiting faculty review</p>
+            </div>
+            <div class="pending-task-header-actions">
+                <span class="pending-count">{{ pending_tasks|length }} pending</span>
+                <a href="{{ url_for('faculty_assignments') }}">View assignments</a>
+            </div>
+        </div>
+        <div class="pending-task-list">
+            {% for task in pending_tasks %}
+                <article class="pending-task-row">
+                    <div class="task-icon" aria-hidden="true">
+                        {{ (task.assignment.subject.name[0] if task.assignment and task.assignment.subject and task.assignment.subject.name else 'A')|upper }}
+                    </div>
+                    <div class="task-primary">
+                        <span class="task-subject">{{ task.assignment.subject.name if task.assignment and task.assignment.subject else 'Subject unavailable' }}</span>
+                        <h3>{{ task.assignment.title if task.assignment else 'Assignment unavailable' }}</h3>
+                        <p>{{ task.student.name if task.student else 'Student unavailable' }} <span>·</span> Assignment evaluation</p>
+                    </div>
+                    <div class="task-date">
+                        <span>Submitted</span>
+                        <time>{{ task.submission.submitted_at.strftime('%d %b %Y') if task.submission and task.submission.submitted_at else 'Date unavailable' }}</time>
+                    </div>
+                    <div class="task-date">
+                        <span>Due</span>
+                        <time>{{ task.assignment.deadline.strftime('%d %b %Y') if task.assignment and task.assignment.deadline else 'No due date' }}</time>
+                    </div>
+                    <span class="task-priority {{ task.priority|lower }}"><i></i>{{ task.priority }} priority</span>
+                    {% if task.assignment %}
+                        <a class="task-review" href="{{ url_for('faculty_assignment_submissions', assignment_id=task.assignment.id) }}">Review <b aria-hidden="true">→</b></a>
+                    {% endif %}
+                </article>
+            {% else %}
+                <div class="pending-task-empty">
+                    <span aria-hidden="true">✓</span>
+                    <div><b>You are all caught up</b><p>No pending evaluation tasks require attention.</p></div>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="overview-card student-signal-card">
+        <div class="card-heading"><div><p class="overview-eyebrow">Student signal</p><h2>Find a Student</h2></div></div>
+        <form method="get" class="student-filter-form">
+            <label>Section<select name="section"><option value="">All sections</option>{% for section in sections %}<option value="{{ section }}" {% if filters.get('section') == section %}selected{% endif %}>{{ section }}</option>{% endfor %}</select></label>
+            <label>Academic year<select name="year"><option value="">All years</option>{% for year in range(1,5) %}<option value="{{ year }}" {% if filters.get('year') == year|string %}selected{% endif %}>Year {{ year }}</option>{% endfor %}</select></label>
+            <label>Attendance<select name="attendance"><option value="">All attendance</option><option value="below75" {% if filters.get('attendance') == 'below75' %}selected{% endif %}>Below 75%</option><option value="75to85" {% if filters.get('attendance') == '75to85' %}selected{% endif %}>75–85%</option><option value="above85" {% if filters.get('attendance') == 'above85' %}selected{% endif %}>Above 85%</option></select></label>
+            <label>Subject<select name="subject"><option value="">All subjects</option>{% for subject in subject_performance.keys() %}<option value="{{ subject }}" {% if filters.get('subject') == subject %}selected{% endif %}>{{ subject }}</option>{% endfor %}</select></label>
+            <label>Risk level<select name="risk"><option value="">All risk</option><option value="low" {% if filters.get('risk') == 'low' %}selected{% endif %}>Low</option><option value="medium" {% if filters.get('risk') == 'medium' %}selected{% endif %}>Medium</option><option value="high" {% if filters.get('risk') == 'high' %}selected{% endif %}>High</option></select></label>
+            <button type="submit">Apply Filters</button>
+            <a href="{{ url_for('faculty_dashboard') }}">Clear Filters</a>
+        </form>
+        <div class="student-signal-table">
+            {% for row in filtered_rows %}
+                <article>
+                    <div><b>{{ row.student.name }}</b><small>{{ row.student.student_number }} · {{ row.student.department or 'Department unavailable' }}</small></div>
+                    <span>{{ row.section }}</span>
+                    <span>{{ row.attendance if row.attendance is not none else 'N/A' }}{% if row.attendance is not none %}%{% endif %} attendance</span>
+                    <span>{{ row.average_marks if row.average_marks is not none else 'N/A' }}{% if row.average_marks is not none %}%{% endif %} marks</span>
+                    <span class="risk-badge {{ row.risk|lower }}">{{ row.risk }}</span>
+                    <a href="{{ url_for('student_profile', student_id=row.student.id) }}">View profile</a>
+                </article>
+            {% else %}
+                <p>No students match the selected filters.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="overview-card" id="question-papers">
+        <h2>Question Papers</h2>
+        <p>Question paper tools remain available through the existing module.</p>
+    </section>
+    <section class="overview-card" id="campus-pulse">
+        <h2>Campus Pulse</h2>
+        <p>Campus pulse remains available through the existing module.</p>
+    </section>
+</main>
+
+<script id="weeklyChartData" type="application/json">{{ weekly_chart|tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/faculty_overview.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

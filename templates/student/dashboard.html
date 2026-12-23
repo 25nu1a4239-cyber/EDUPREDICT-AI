@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Student Dashboard | EduPredict AI</title><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/edupredict-ui.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/premium-dark.css') }}"></head>
+<body class="dashboard-body">
+<aside class="sidebar"><a class="brand" href="{{ url_for('student_dashboard') }}"><span class="brand-mark">E</span><span class="brand-name">EduPredict <b>AI</b></span></a>
+<nav class="sidebar-nav"><p class="nav-label">My workspace</p>
+<a class="nav-link active" href="{{ url_for('student_dashboard') }}">⌂ My Dashboard</a>
+<a class="nav-link" href="{{ url_for('modules') }}">▦ All features</a>
+<a class="nav-link" href="{{ url_for('student_overview') }}">◫ Student Overview</a>
+<a class="nav-link" href="{{ url_for('student_attendance') }}">◷ My Attendance</a>
+<a class="nav-link" href="{{ url_for('student_risk') }}">⚠ My Academic Risk</a>
+<a class="nav-link" href="{{ url_for('student_weakness_learning_path') }}">🧭 Weakness → Learning Path</a>
+<a class="nav-link" href="{{ url_for('student_performance_analytics') }}">▥ Performance Analytics</a>
+<a class="nav-link" href="{{ url_for('student_profile', student_id=student.id) }}">▥ My Academic Performance</a>
+<a class="nav-link" href="{{ url_for('learning_gaps', student_id=student.id) }}">◎ My Subject Analysis</a>
+<a class="nav-link" href="{{ url_for('learning_gaps', student_id=student.id) }}">◇ My Learning Gaps</a>
+<a class="nav-link" href="{{ url_for('student_timetable', student_id=student.id) }}">▦ My Study Timetable</a>
+<a class="nav-link" href="{{ url_for('student_interventions', student_id=student.id) }}">✓ My Interventions</a>
+<a class="nav-link" href="{{ url_for('student_feedback', student_id=student.id) }}">✉ My AI Feedback</a>
+<a class="nav-link" href="{{ url_for('student_pdf_quiz') }}">✦ AI PDF Quiz</a>
+<a class="nav-link" href="{{ url_for('reports') }}?student_id={{ student.id }}">▥ My Progress</a>
+<a class="nav-link" href="{{ url_for('student_profile', student_id=student.id) }}">⚙ My Profile</a>
+<a class="nav-link" href="{{ url_for('logout') }}">→ Logout</a>
+</nav></aside>
+<div class="app-shell">{% include "partials/topbar.html" %}
+<main class="dashboard-main"><section class="page-heading"><div><p class="eyebrow">Fictional demo profile</p><h1>Welcome, {{ student.name }}</h1><p>{{ student.department }} · Year {{ student.year }} · Semester {{ student.semester }}</p></div></section>
+<section class="student-dashboard-cards">
+    <article class="student-info-card attendance-card">
+        <div class="student-card-heading"><div><p>Attendance</p><strong>{{ attendance_rate|default(0) }}%</strong></div><span class="card-icon">◷</span></div>
+        <div class="student-progress" aria-label="Attendance {{ attendance_rate|default(0) }}%">
+            <span style="width: {{ attendance_rate|default(0) }}%"></span>
+        </div>
+        <div class="attendance-counts"><span><b>{{ present_count|default(0) }}</b> present</span><span><b>{{ absent_count|default(0) }}</b> absent/leave</span></div>
+        {% if present_count|default(0) == 0 and absent_count|default(0) == 0 %}<p class="card-empty">No attendance records available</p>{% endif %}
+    </article>
+    <article class="student-info-card assignments-card">
+        <div class="student-card-heading"><div><p>Assignments</p><strong>{{ assignment_completion|default(0) }}%</strong></div><span class="card-icon">▤</span></div>
+        <div class="student-progress assignment-progress" aria-label="Assignment completion {{ assignment_completion|default(0) }}%">
+            <span style="width: {{ assignment_completion|default(0) }}%"></span>
+        </div>
+        <div class="assignment-statuses">
+            <span>Total <b>{{ assignment_total|default(0) }}</b></span>
+            <span class="status-completed">Completed <b>{{ assignment_completed|default(0) }}</b></span>
+            <span class="status-pending">Pending <b>{{ assignment_pending|default(0) }}</b></span>
+            <span class="status-overdue">Overdue <b>{{ assignment_overdue|default(0) }}</b></span>
+        </div>
+        {% if assignment_total|default(0) == 0 %}<p class="card-empty">No assignment records available</p>{% endif %}
+    </article>
+    <article class="student-info-card subjects-card">
+        <div class="student-card-heading"><div><p>Subjects</p><strong>{{ marks|length }}</strong></div><span class="card-icon">▥</span></div>
+        {% if marks|length %}
+            <div class="subject-mark-list">
+                {% for mark in marks %}<div><b>{{ mark.subject.name if mark.subject else 'Subject unavailable' }}</b><span>{{ mark.marks|round(1) }}/{{ mark.max_marks|round(1) }}</span></div>{% endfor %}
+            </div>
+        {% else %}
+            <p class="card-empty">No subject marks available</p>
+        {% endif %}
+    </article>
+</section>
+<section class="analytics-grid">
+    <article class="panel student-chart-panel"><h2>Subject marks</h2><div class="student-chart-wrap"><canvas id="studentMarksChart"></canvas></div></article>
+    <article class="panel"><h2>Subject attendance & assignments</h2>
+        <h3>Attendance</h3>
+        {% for subject, percentage in (subject_attendance|default({})).items() %}<div class="subject-summary"><b>{{ subject }}</b><span>{{ percentage }}%</span></div>{% else %}<p>No subject-linked attendance records.</p>{% endfor %}
+        <h3>Assignment completion</h3>
+        {% for subject, percentage in (subject_assignments|default({})).items() %}<div class="subject-summary"><b>{{ subject }}</b><span>{{ percentage }}%</span></div>{% else %}<p>No subject-linked assignment records.</p>{% endfor %}
+    </article>
+    <article class="panel">
+        <h2>Academic summary</h2>
+        {% for mark in marks %}<p><b>{{ mark.subject.name if mark.subject else 'Subject unavailable' }}</b> {{ mark.marks }}/{{ mark.max_marks }}</p>{% endfor %}
+        {% if risk and risk.error %}
+            <p class="alert alert-warning">{{ risk.error }}</p>
+        {% elif risk %}
+            <div class="model-result">
+                <p><b>Academic risk:</b> {{ risk.prediction }}</p>
+                <p><b>Model probability:</b> {{ risk.probability }}%</p>
+                {% if risk.synthetic_demo %}
+                    <p class="alert alert-warning"><b>Synthetic demo model.</b> This saved model is not trained on real EduPredict student data and must not be interpreted as validated real-world prediction.</p>
+                {% else %}
+                    <p>Model source: {{ risk.source }}.</p>
+                {% endif %}
+            </div>
+        {% elif not model_status.available %}
+            <p class="alert alert-warning">Academic risk model unavailable: {{ model_status.reason }}</p>
+        {% endif %}
+    </article>
+</section>
+</main></div>
+<script id="studentMarksData" type="application/json">{{ marks|map(attribute='marks')|list|tojson }}</script>
+<script id="studentMarksLabels" type="application/json">{% set ns = namespace(labels=[]) %}{% for mark in marks %}{% set ns.labels = ns.labels + [mark.subject.name if mark.subject else 'Subject unavailable'] %}{% endfor %}{{ ns.labels|tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="{{ url_for('static', filename='js/student_dashboard.js') }}"></script><script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body></html>

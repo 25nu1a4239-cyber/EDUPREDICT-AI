@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Student Overview | EduPredict AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-dark.css') }}">
+</head>
+<body class="dashboard-body">
+<aside class="sidebar">
+    <a class="brand" href="{{ url_for('student_overview') }}"><span class="brand-mark">E</span><span class="brand-name">EduPredict <b>AI</b></span></a>
+    <nav class="sidebar-nav">
+        <p class="nav-label">My workspace</p>
+        <a class="nav-link" href="{{ url_for('student_dashboard') }}">⌂ My Dashboard</a>
+        <a class="nav-link active" href="{{ url_for('student_overview') }}">◫ Student Overview</a>
+        <a class="nav-link" href="{{ url_for('student_risk') }}">⚠ My Academic Risk</a>
+        <a class="nav-link" href="{{ url_for('student_profile', student_id=student.id) }}">▥ My Academic Performance</a>
+        <a class="nav-link" href="{{ url_for('learning_gaps', student_id=student.id) }}">◎ My Subject Analysis</a>
+        <a class="nav-link" href="{{ url_for('student_timetable', student_id=student.id) }}">▦ My Study Timetable</a>
+        <a class="nav-link" href="{{ url_for('student_interventions', student_id=student.id) }}">✓ My Interventions</a>
+        <a class="nav-link" href="{{ url_for('student_feedback', student_id=student.id) }}">✉ My AI Feedback</a>
+        <a class="nav-link" href="{{ url_for('logout') }}">→ Logout</a>
+    </nav>
+</aside>
+<div class="app-shell">
+    <header class="topbar"><span></span><div class="account"><span class="avatar">{{ student.name[:1] }}</span><div><b>{{ student.name }}</b><small>{{ student.student_number }}</small></div></div></header>
+    <main class="dashboard-main overview-page">
+        <section class="page-heading overview-heading">
+            <div><p class="eyebrow">Personalised overview</p><h1>Welcome, {{ student.name }}</h1><p>{{ student.department or 'Department unavailable' }} · Year {{ student.year or 'N/A' }} · Semester {{ student.semester or 'N/A' }}</p></div>
+            <div class="profile-chip"><span>{{ student.name[:1] }}</span><div><b>{{ student.name }}</b><small>{{ student.student_number }}</small></div></div>
+        </section>
+        <section class="stats-grid overview-stats">
+            <article class="stat-card accent-blue"><div class="stat-icon">✓</div><div><p>Average marks</p><h2>{{ average_marks if average_marks is not none else 'N/A' }}{% if average_marks is not none %}%{% endif %}</h2><span>Recorded subject marks</span></div></article>
+            <article class="stat-card accent-cyan"><div class="stat-icon">◷</div><div><p>Attendance</p><h2>{{ attendance_percentage if attendance_percentage is not none else 'N/A' }}{% if attendance_percentage is not none %}%{% endif %}</h2><span>Recorded attendance</span></div></article>
+            <article class="stat-card accent-green"><div class="stat-icon">▤</div><div><p>Assignment completion</p><h2>{{ assignment_completion if assignment_completion is not none else 'N/A' }}{% if assignment_completion is not none %}%{% endif %}</h2><span>Recorded assignments</span></div></article>
+            <article class="stat-card accent-{{ 'red' if risk_category == 'HIGH' else ('orange' if risk_category == 'MEDIUM' else 'green') }}"><div class="stat-icon">⚠</div><div><p>Academic risk</p><h2 class="risk-text">{{ risk_category }}</h2><span>Support indicator</span></div></article>
+        </section>
+
+        <section class="overview-grid">
+            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Subject performance</p><h2>Marks by subject</h2></div></div><div class="overview-chart"><canvas id="overviewMarksChart"></canvas></div></article>
+            <article class="panel overview-progress">
+                <div class="panel-heading"><div><p class="eyebrow">Readiness</p><h2>Progress indicators</h2></div></div>
+                <div class="progress-row"><div><b>Attendance</b><span>{{ attendance_percentage if attendance_percentage is not none else 'N/A' }}{% if attendance_percentage is not none %}%{% endif %}</span></div><progress max="100" value="{{ attendance_percentage or 0 }}"></progress></div>
+                <div class="progress-row"><div><b>Assignment completion</b><span>{{ assignment_completion if assignment_completion is not none else 'N/A' }}{% if assignment_completion is not none %}%{% endif %}</span></div><progress max="100" value="{{ assignment_completion or 0 }}"></progress></div>
+                <div class="progress-row"><div><b>Average marks</b><span>{{ average_marks if average_marks is not none else 'N/A' }}{% if average_marks is not none %}%{% endif %}</span></div><progress max="100" value="{{ average_marks or 0 }}"></progress></div>
+            </article>
+        </section>
+
+        <section class="overview-grid lower">
+            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Subject focus</p><h2>Strength & attention</h2></div></div>
+                <div class="strength-grid">
+                    <div class="strength-card"><span>Strongest subject</span><b>{{ strongest.subject if strongest else 'No mark data' }}</b><small>{% if strongest %}{{ strongest.marks }}% recorded{% else %}Unavailable{% endif %}</small></div>
+                    <div class="attention-card"><span>Subject needing attention</span><b>{{ needing_attention.subject if needing_attention else 'No mark data' }}</b><small>{% if needing_attention %}{{ needing_attention.marks }}% recorded{% else %}Unavailable{% endif %}</small></div>
+                </div>
+                <p class="data-note">{{ risk_rationale }}</p>
+            </article>
+            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Upcoming</p><h2>Tasks</h2></div></div>
+                <div class="activity-list">
+                    {% for task in upcoming_tasks %}<div><time>{{ task.date }}</time><div><b>{{ task.title }}</b><small>{{ task.subject or 'Subject unavailable' }} · {{ task.status }}</small></div></div>{% else %}<p>No upcoming recorded tasks or timetable sessions.</p>{% endfor %}
+                </div>
+            </article>
+        </section>
+
+        <section class="panel recent-panel"><div class="panel-heading"><div><p class="eyebrow">Academic history</p><h2>Recent activities</h2></div></div>
+            <div class="activity-list">
+                {% for activity in recent_activities %}<div><time>{{ activity.date }}</time><div><b>{{ activity.title }}</b><small>{{ activity.subject or 'Subject unavailable' }}{% if activity.score is not none %} · {{ activity.score }}%{% endif %}</small></div></div>{% else %}<p>No recent assessments recorded.</p>{% endfor %}
+            </div>
+        </section>
+    </main>
+</div>
+<script id="overviewMarksLabels" type="application/json">{{ mark_data|map(attribute='subject')|list|tojson }}</script>
+<script id="overviewMarksValues" type="application/json">{{ mark_data|map(attribute='marks')|list|tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/student_overview.js') }}"></script>
+</body>
+</html>

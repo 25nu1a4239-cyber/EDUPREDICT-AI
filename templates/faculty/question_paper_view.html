@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Question Paper{% endblock %}
+{% block content %}
+<main class="question-paper-view">
+    <header><p class="ep-eyebrow">Saved question paper</p><h1>{{ paper.subject_name }}</h1><p>{{ paper.exam_type }} · {{ paper.duration }} · {{ paper.total_marks }} marks</p></header>
+    <section class="panel">
+        <p><b>Course code:</b> {{ paper.course_code or 'Not provided' }}</p>
+        <p><b>Instructions:</b> {{ paper.instructions or 'No instructions.' }}</p>
+        <pre class="paper-json">{{ paper.questions }}</pre>
+    </section>
+    <a class="secondary-button" href="{{ url_for('faculty_question_papers_page') }}">Back to generator</a>
+</main>
+{% endblock %}

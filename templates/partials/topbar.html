@@ -1,0 +1,64 @@
+<header class="ep-topbar">
+    <a class="ep-brand" href="{{ url_for('faculty_dashboard') if session.get('role') == 'faculty' else (url_for('student_dashboard') if session.get('role') == 'student' else url_for('login')) }}" aria-label="EduPredict AI home">
+        <span class="ep-brand-mark">E</span>
+        <span class="ep-brand-name">EduPredict <b>AI</b></span>
+    </a>
+    <button class="ep-menu-toggle" type="button" aria-expanded="false" aria-controls="epPrimaryNav">☰</button>
+    <nav class="ep-primary-nav" id="epPrimaryNav" aria-label="Primary navigation">
+        {% if session.get('role') == 'faculty' %}
+            <a class="{{ 'active' if request.endpoint == 'faculty_dashboard' else '' }}" href="{{ url_for('faculty_dashboard') }}">Overview</a>
+            <a href="{{ url_for('faculty_dashboard') }}#today-schedule">Time Table</a>
+            <a class="{{ 'active' if request.endpoint in ['faculty_feedback_generator','faculty_feedback_history','feedback_dashboard','review_feedback'] else '' }}" href="{{ url_for('faculty_feedback_generator') }}">AI Feedback</a>
+            <a class="{{ 'active' if request.endpoint == 'faculty_assignments' else '' }}" href="{{ url_for('faculty_assignments') }}">Assignments</a>
+            <a class="{{ 'active' if request.endpoint and ('question_paper' in request.endpoint) else '' }}" href="{{ url_for('faculty_question_papers_page') }}">Question Papers</a>
+            <a href="{{ url_for('faculty_dashboard') }}#campus-pulse">Campus Pulse</a>
+        {% elif session.get('role') == 'student' %}
+            <a class="{{ 'active' if request.endpoint == 'student_overview' else '' }}" href="{{ url_for('student_overview') }}">Overview</a>
+            <a class="{{ 'active' if request.endpoint == 'student_performance_analytics' else '' }}" href="{{ url_for('student_performance_analytics') }}">Performance</a>
+            <a class="{{ 'active' if request.endpoint in ['student_learning_path','student_weakness_learning_path'] else '' }}" href="{{ url_for('student_weakness_learning_path') }}">Learning Path</a>
+            <a class="{{ 'active' if request.endpoint == 'student_attendance' else '' }}" href="{{ url_for('student_attendance') }}">Attendance</a>
+            <a class="{{ 'active' if request.endpoint == 'student_study_plan' else '' }}" href="{{ url_for('student_study_plan') }}">Study Plan</a>
+            <a class="{{ 'active' if request.endpoint == 'student_assignments' else '' }}" href="{{ url_for('student_assignments') }}">Assignments</a>
+            <a class="{{ 'active' if request.endpoint and 'pdf_quiz' in request.endpoint else '' }}" href="{{ url_for('student_pdf_quiz') }}">PDF Quiz</a>
+            <a class="{{ 'active' if request.endpoint == 'student_mock_interview' else '' }}" href="{{ url_for('student_mock_interview') }}">Mock Interview</a>
+            <a class="{{ 'active' if request.endpoint == 'student_ai_coach' else '' }}" href="{{ url_for('student_ai_coach') }}">AI Coach</a>
+        {% endif %}
+    </nav>
+    <div class="ep-topbar-actions">
+        <span class="ep-demo-pill">DEMO DATA</span>
+        <button class="ep-notification" type="button" aria-label="Notifications">♢</button>
+        {% if session.get('user_id') %}
+            <div class="ep-profile-menu">
+                <button class="ep-profile" id="profileMenuButton" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profileDropdown">
+                    <span>{{ (session.get('username') or 'U')[:1]|upper }}</span><b>{{ session.get('username') }}</b><i aria-hidden="true">⌄</i>
+                </button>
+                <div class="ep-profile-dropdown" id="profileDropdown" role="menu" hidden>
+                    <div class="profile-dropdown-user">
+                        <span>{{ (session.get('username') or 'U')[:1]|upper }}</span>
+                        <div><b>{{ session.get('username') }}</b><small>{{ session.get('email') or 'Email unavailable' }}</small></div>
+                    </div>
+                    <div class="profile-role">Role · {{ session.get('role')|title }}</div>
+                    <a href="{{ url_for('profile') }}" role="menuitem">My Profile</a>
+                    <a href="{{ url_for('account_settings') }}" role="menuitem">Account Settings</a>
+                    <button type="button" id="changeThemeMenu" role="menuitem">Change Theme</button>
+                    <div class="profile-dropdown-divider"></div>
+                    <button type="button" class="profile-logout" id="openLogoutDialog" role="menuitem">Logout</button>
+                </div>
+            </div>
+        {% else %}
+            <a class="ep-login-link" href="{{ url_for('login') }}">Login</a>
+        {% endif %}
+    </div>
+</header>
+
+<dialog class="logout-confirmation" id="logoutConfirmation" aria-labelledby="logoutDialogTitle">
+    <form method="dialog">
+        <div class="logout-dialog-icon" aria-hidden="true">↪</div>
+        <h2 id="logoutDialogTitle">Are you sure you want to log out?</h2>
+        <p>Your current CampusMind session will end.</p>
+        <div class="logout-dialog-actions">
+            <button type="button" id="cancelLogout">Cancel</button>
+            <a href="{{ url_for('logout') }}" id="confirmLogout">Logout</a>
+        </div>
+    </form>
+</dialog>

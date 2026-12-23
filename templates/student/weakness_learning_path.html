@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}AI Weakness to Learning Path{% endblock %}
+{% block content %}
+<main class="advanced-learning-page">
+    <header class="advanced-heading">
+        <p class="eyebrow">STUDENT / DATA → ANALYSIS → PRACTICE → REASSESS</p>
+        <h1>AI Weakness → Learning Path</h1>
+        <p>Turn your recorded academic evidence into the next practical learning steps.</p>
+    </header>
+    <form method="post" class="career-form">
+        <input type="hidden" name="action" value="career_goal">
+        <label>Career goal <input name="career_goal" value="{{ student.career_goal or '' }}" placeholder="e.g. Software developer"></label>
+        <button type="submit">Save goal</button>
+    </form>
+
+    <section class="workflow" aria-label="Learning path workflow">
+        <div><span>📊</span><b>DATA</b><small>Recorded marks</small></div>
+        <i></i><div><span>🧠</span><b>AI ANALYSIS</b><small>Evidence review</small></div>
+        <i></i><div><span>🔍</span><b>PRIORITY AREA</b><small>Support level</small></div>
+        <i></i><div><span>🎯</span><b>LEARNING PATH</b><small>Focused activities</small></div>
+        <i></i><div><span>📝</span><b>PRACTICE</b><small>Apply learning</small></div>
+        <i></i><div><span>📈</span><b>REASSESS</b><small>Review progress</small></div>
+    </section>
+
+    <section class="panel analysis-explanation">
+        <h2>How did AI create this path?</h2>
+        <p>The system analyses recorded subject marks, assessment sequence and marks, scored assignments when available, subject-level performance trends, and recent versus earlier assessment averages. Attendance and learning activity are used only when relevant modules provide those records.</p>
+        <p class="topic-unavailable">Topic-level analysis is unavailable because recorded marks contain subject and assessment names, but no topic or unit field.</p>
+        <div class="coverage">
+            <span>{{ analysis|length }} subjects with evidence</span>
+            <span>Assessment trend: {{ 'Available' if analysis and (analysis|selectattr('earlier','number')|list|length) else 'Limited or unavailable' }}</span>
+            <span>Assignments: included when scored</span>
+        </div>
+    </section>
+
+    <section class="priority-progress">
+        <div><span>Learning activities</span><b>{{ completed_learning }} completed · {{ pending_learning }} pending</b></div>
+        <div><span>Practice attempts</span><b>{{ practice_completed }}</b></div>
+        <progress max="100" value="{{ ((completed_learning / (completed_learning + pending_learning) * 100) if (completed_learning + pending_learning) else 0)|round(1) }}"></progress>
+    </section>
+
+    <section class="panel advanced-chart-panel">
+        <h2>Subject evidence overview</h2>
+        <div class="advanced-chart"><canvas id="advancedSubjectChart"></canvas></div>
+    </section>
+    <script id="advancedSubjectLabels" type="application/json">{{ analysis|map(attribute='subject')|map(attribute='name')|list|tojson }}</script>
+    <script id="advancedSubjectScores" type="application/json">{{ analysis|map(attribute='overall')|list|tojson }}</script>
+
+    <section>
+        <header class="section-heading"><p class="eyebrow">Actual records</p><h2>MY LEARNING ANALYSIS</h2><small>Performance overview – Actual records</small></header>
+        {% if analysis %}
+            <div class="subject-analysis-grid">
+                {% for item in analysis %}
+                    <article class="subject-analysis-card priority-{{ item.priority|lower }}">
+                        <div class="subject-card-top"><div><h3>{{ item.subject.name }}</h3><small>{{ item.code }} · {{ item.assessment_count }} recorded assessments</small></div><span class="priority-badge">{{ item.priority }} PRIORITY</span></div>
+                        <div class="subject-score"><strong>{{ item.overall if item.overall is not none else 'N/A' }}{% if item.overall is not none %}%{% endif %}</strong><small>{{ item.assignment_count }} scored assignment(s)</small></div>
+                        <p class="trend">Trend: {{ item.trend }}{% if item.change is not none %} ({{ '+' if item.change >= 0 else '' }}{{ item.change }} points){% endif %}</p>
+                        {% if item.recent is not none and item.earlier is not none %}
+                            <div class="mini-chart"><span style="height:{{ item.earlier }}%" title="Earlier {{ item.earlier }}%"></span><span style="height:{{ item.recent }}%" title="Recent {{ item.recent }}%"></span></div>
+                            <div class="trend-values"><small>Earlier {{ item.earlier }}%</small><small>Recent {{ item.recent }}%</small></div>
+                        {% endif %}
+                        <div class="why"><b>Why this priority?</b><p>{{ item.explanation }}</p></div>
+                        <p class="threshold-note">Overall evidence uses available subject mark, assessment and scored assignment records. Priority thresholds: &lt;60% or decline is HIGH; &lt;75% or moderate concern is MEDIUM; otherwise LOW.</p>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="panel">No scored subject records are available for analysis.</div>
+        {% endif %}
+    </section>
+
+    <section class="learning-path-section">
+        <header class="section-heading"><p class="eyebrow">Recommended next steps</p><h2>PERSONALISED LEARNING PATH</h2></header>
+        {% for item in analysis if item.priority != 'LOW' %}
+            <article class="learning-path-card">
+                <div><b>{{ item.subject.name }}</b><span>{{ item.priority }} priority</span></div>
+                <p>Recommended focus: review the subject fundamentals and the recorded assessment areas below 75%.</p>
+                <small>General syllabus recommendations (topic-level stored data unavailable): fundamentals, worked examples, guided practice and mixed problem sets.</small>
+                <div class="stages"><span>Beginner · Review foundations</span><span>Intermediate · Guided practice</span><span>Advanced · Mixed problems</span></div>
+            </article>
+        {% else %}
+            <div class="panel">No HIGH or MEDIUM subject currently requires this generated focused path.</div>
+        {% endfor %}
+    </section>
+
+    <section class="practice-section">
+        <header class="section-heading"><p class="eyebrow">Practice and reassess</p><h2>PRACTICE MODULE</h2></header>
+        <p><a class="primary-button" href="{{ url_for('submit_advanced_practice') }}">Open scored practice</a></p>
+        <form method="post" action="{{ url_for('submit_advanced_practice') }}" class="practice-form">
+            <label>Subject<select name="subject_id" required><option value="">Select subject</option>{% for item in analysis %}<option value="{{ item.subject.id }}">{{ item.subject.name }}</option>{% endfor %}</select></label>
+            <label>Exercise type<select name="exercise_type"><option>short-answer</option><option>MCQ</option><option>Coding</option></select></label>
+            <label>Practice prompt<textarea name="prompt" required placeholder="Enter a general practice prompt or use the subject recommendation."></textarea></label>
+            <label>Your answer<textarea name="answer"></textarea></label>
+            <button type="submit">Save practice response</button>
+        </form>
+        <p class="data-note">Practice attempts are stored separately and are not official academic assessment records. Automatic scoring requires a rubric and is not claimed here.</p>
+        <h3>Practice history</h3>
+        {% for attempt in attempts %}<div class="history-row"><b>{{ attempt.prompt }}</b><small>{{ attempt.exercise_type }} · {{ attempt.created_at.strftime('%Y-%m-%d') }}</small></div>{% else %}<p>No practice attempts recorded.</p>{% endfor %}
+
+        <h2>REASSESS MODULE</h2>
+        <p><a class="primary-button" href="{{ url_for('reassess_practice') }}">Open new practice reassessment</a></p>
+        <form method="post" action="{{ url_for('submit_advanced_reassessment') }}" class="practice-form">
+            <label>Subject<select name="subject_id" required><option value="">Select subject</option>{% for item in analysis %}<option value="{{ item.subject.id }}">{{ item.subject.name }}</option>{% endfor %}</select></label>
+            <label>Practice reassessment score (0–100)<input type="number" min="0" max="100" step="0.1" name="practice_score" required></label>
+            <button type="submit">Save reassessment</button>
+        </form>
+        {% for reassessment in reassessments %}<div class="history-row"><b>{{ reassessment.subject_id }}</b><small>Practice {{ reassessment.practice_score }}% · change {{ reassessment.improvement if reassessment.improvement is not none else 'N/A' }}</small></div>{% else %}<p>No practice reassessments recorded.</p>{% endfor %}
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/advanced_learning.js') }}"></script>
+{% endblock %}

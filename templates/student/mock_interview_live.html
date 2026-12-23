@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Mock Interview in progress{% endblock %}
+{% block content %}
+<main class="interview-live">
+    <header class="interview-live-heading">
+        <div><p class="ep-eyebrow">Text-based interview</p><h1>{{ interview.target_role }}</h1><p>{{ interview.interview_type }} · {{ interview.difficulty }} · {{ interview.programming_language }}</p></div>
+        <div class="interview-progress"><b>{{ current_index + 1 if current else interview.question_count }} / {{ interview.question_count }}</b><progress max="{{ interview.question_count }}" value="{{ current_index }}"></progress></div>
+    </header>
+    {% if interview.mode == 'Practice' %}<div class="alert">Practice Mode: feedback is shown after each answer.</div>{% else %}<div class="alert">Assessment Mode: individual feedback is withheld until the final report.</div>{% endif %}
+    {% if current %}
+        <section class="panel interview-question">
+            <p class="question-number">Question {{ current.question_index + 1 }}</p>
+            <h2>{{ current.question }}</h2>
+            <form method="post" action="{{ url_for('student_mock_interview_answer', interview_id=interview.id) }}">
+                <textarea name="answer" required minlength="10" placeholder="Type your answer..."></textarea>
+                <button class="primary-button" type="submit">Submit Answer</button>
+            </form>
+            {% if interview.mode == 'Practice' %}
+                {% set previous = responses|selectattr('answer','none')|list|length %}
+            {% endif %}
+        </section>
+    {% else %}
+        <div class="panel">No unanswered question is available.</div>
+    {% endif %}
+</main>
+{% endblock %}

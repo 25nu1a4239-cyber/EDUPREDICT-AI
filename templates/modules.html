@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}EduPredict AI - All Features{% endblock %}
+{% block content %}
+<main class="module-hub">
+    <header class="module-hub-heading">
+        <p class="eyebrow">EduPredict AI · single access hub</p>
+        <h1>All features</h1>
+        {% if role == 'faculty' %}
+            <p>Faculty workspace for student records, academic support, attendance, performance, risk, interventions, feedback and reporting.</p>
+        {% else %}
+            <p>Personalised student workspace for academics, attendance, risk, learning support, timetable and progress.</p>
+        {% endif %}
+    </header>
+
+    {% if role == 'faculty' %}
+        <section class="module-card-grid">
+            <a class="module-card" href="{{ url_for('faculty_dashboard') }}"><span>⌂</span><h2>Faculty dashboard</h2><p>Institution-wide academic summary and support overview.</p></a>
+            <a class="module-card" href="{{ url_for('students') }}"><span>♙</span><h2>All students</h2><p>Search, department filters and student profiles.</p></a>
+            <a class="module-card" href="{{ url_for('faculty_attendance') }}"><span>◷</span><h2>Attendance management</h2><p>Record/update attendance by student, subject and date.</p></a>
+            <a class="module-card" href="{{ url_for('faculty_performance_analytics') }}"><span>▥</span><h2>Performance analytics</h2><p>Student subject marks, comparisons and assessment trends.</p></a>
+            <a class="module-card" href="{{ url_for('faculty_risk') }}"><span>⚠</span><h2>Academic risk & early warnings</h2><p>Priority risk categories, alerts and faculty review.</p></a>
+            <a class="module-card" href="{{ url_for('faculty_learning_progress') }}"><span>🧭</span><h2>Learning progress</h2><p>Review personalised learning paths and completion.</p></a>
+            <a class="module-card" href="{{ url_for('students') }}"><span>◎</span><h2>Learning gaps</h2><p>Choose a student, then open the detailed learning-gap page.</p></a>
+            <a class="module-card" href="{{ url_for('intervention_dashboard') }}"><span>✓</span><h2>Intervention tracker</h2><p>Create, review and monitor academic support tasks.</p></a>
+            <a class="module-card" href="{{ url_for('feedback_dashboard') }}"><span>✉</span><h2>AI feedback generator</h2><p>Generate, edit, approve and publish feedback drafts.</p></a>
+            <a class="module-card" href="{{ url_for('reports') }}"><span>▥</span><h2>Reports & analytics</h2><p>Student/class reports, charts and CSV export.</p></a>
+            <a class="module-card" href="{{ url_for('dashboard') }}"><span>◉</span><h2>Legacy analytics dashboard</h2><p>Additional predictive dashboard and alerts.</p></a>
+            <a class="module-card" href="{{ url_for('logout') }}"><span>→</span><h2>Logout</h2><p>End the current faculty session securely.</p></a>
+        </section>
+    {% else %}
+        <section class="module-card-grid">
+            <a class="module-card" href="{{ url_for('student_dashboard') }}"><span>⌂</span><h2>My dashboard</h2><p>Personal academic summary and recommendations.</p></a>
+            {% if student %}
+                <a class="module-card" href="{{ url_for('student_overview') }}"><span>◫</span><h2>Student overview</h2><p>Profile, key indicators, tasks and recent activity.</p></a>
+                <a class="module-card" href="{{ url_for('student_attendance') }}"><span>◷</span><h2>My attendance</h2><p>Overall, subject-wise, monthly and attendance history.</p></a>
+                <a class="module-card" href="{{ url_for('student_risk') }}"><span>⚠</span><h2>Academic risk</h2><p>Support category and understandable indicators.</p></a>
+                <a class="module-card" href="{{ url_for('student_weakness_learning_path') }}"><span>🧭</span><h2>Weakness → Personal learning path</h2><p>Evidence-based subject analysis, priority, practice and reassessment.</p></a>
+                <a class="module-card" href="{{ url_for('student_performance_analytics') }}"><span>▥</span><h2>Performance analytics</h2><p>Subject marks, trends and assessment history.</p></a>
+                <a class="module-card" href="{{ url_for('learning_gaps', student_id=student.id) }}"><span>◎</span><h2>Learning gaps</h2><p>Weak subjects and recorded assessment-label gaps.</p></a>
+                <a class="module-card" href="{{ url_for('student_timetable', student_id=student.id) }}"><span>▦</span><h2>Study timetable</h2><p>Personal weekly/daily sessions and availability.</p></a>
+                <a class="module-card" href="{{ url_for('student_interventions', student_id=student.id) }}"><span>✓</span><h2>My interventions</h2><p>Assigned academic support tasks and completion.</p></a>
+                <a class="module-card" href="{{ url_for('student_feedback', student_id=student.id) }}"><span>✉</span><h2>My feedback</h2><p>Published faculty feedback and support history.</p></a>
+                <a class="module-card" href="{{ url_for('reports') }}?student_id={{ student.id }}"><span>▥</span><h2>My progress reports</h2><p>Personal progress charts and CSV export.</p></a>
+                <a class="module-card" href="{{ url_for('student_profile', student_id=student.id) }}"><span>⚙</span><h2>My profile</h2><p>Profile and academic record details.</p></a>
+                <a class="module-card" href="{{ url_for('student_pdf_quiz') }}"><span>✦</span><h2>AI PDF Quiz Generator</h2><p>Upload study PDFs and generate a customized practice quiz.</p></a>
+            {% else %}
+                <div class="module-card"><span>!</span><h2>Student profile unavailable</h2><p>This account is not linked to a student record.</p></div>
+            {% endif %}
+            <a class="module-card" href="{{ url_for('logout') }}"><span>→</span><h2>Logout</h2><p>End the current student session securely.</p></a>
+        </section>
+    {% endif %}
+</main>
+{% endblock %}

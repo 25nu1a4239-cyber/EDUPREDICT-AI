@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} interventions{% endblock %}
+{% block content %}
+<main class="intervention-page">
+    <header class="intervention-heading">
+        <div><p class="eyebrow">Student intervention plan</p><h1>{{ student.name }}</h1><p>Tasks, feedback and measured academic progress.</p></div>
+        <a class="primary-button" href="{{ url_for('create_intervention', student_id=student.id) }}">Create task</a>
+    </header>
+
+    <section class="intervention-stats">
+        <article><span>All tasks</span><strong>{{ counts.all }}</strong></article>
+        <article class="pending"><span>Pending</span><strong>{{ counts.pending }}</strong></article>
+        <article class="completed"><span>Completed</span><strong>{{ counts.completed }}</strong></article>
+        <article class="overdue"><span>Overdue</span><strong>{{ counts.overdue }}</strong></article>
+    </section>
+
+    <nav class="status-filter">
+        {% for status in ['all','pending','completed','overdue'] %}
+            <a class="{{ 'active' if status_filter == status else '' }}" href="{{ url_for('student_interventions', student_id=student.id, status=status) }}">{{ status|title }}</a>
+        {% endfor %}
+    </nav>
+
+    <section class="intervention-task-grid">
+        {% for view in tasks %}
+            {% set task = view.task %}
+            {% set effective = 'completed' if task.completed_at or task.status == 'completed' else ('overdue' if task.deadline and task.deadline < now else 'pending') %}
+            <article class="task-card status-{{ effective }}">
+                <div><span>{{ task.subject.name if task.subject else 'Subject not recorded' }}</span><em>{{ task.priority|title }}</em></div>
+                <h2>{{ task.title }}</h2>
+                {% if task.topic %}<small>Topic/label: {{ task.topic }}</small>{% endif %}
+                <p>{{ task.description or 'No description recorded.' }}</p>
+                <small>Deadline: {{ task.deadline or 'Not set' }}</small>
+                {% if task.teacher_feedback %}<blockquote><b>Teacher feedback:</b> {{ task.teacher_feedback }}</blockquote>{% endif %}
+
+                {% if not task.completed_at and task.status != 'completed' %}
+                    <form method="post" action="{{ url_for('complete_intervention', task_id=task.id) }}"><button type="submit">Mark completed</button></form>
+                {% else %}
+                    <span class="completed-label">Completed</span>
+                {% endif %}
+                <a href="{{ url_for('edit_intervention', task_id=task.id) }}">Edit task</a>
+
+                <form class="feedback-form" method="post" action="{{ url_for('intervention_feedback', task_id=task.id) }}">
+                    <label>Teacher feedback<textarea name="feedback">{{ task.teacher_feedback or '' }}</textarea></label>
+                    <button type="submit">Save feedback</button>
+                </form>
+
+                <section class="comparison">
+                    <h3>Before-and-after academic assessment</h3>
+                    <form method="post" action="{{ url_for('intervention_compare', task_id=task.id) }}">
+                        <label>Before
+                            <select name="before_assessment_id">
+                                <option value="">Not selected</option>
+                                {% for assessment in assessments %}
+                                    <option value="{{ assessment.id }}" {% if task.before_assessment_id == assessment.id %}selected{% endif %}>{{ assessment.assessment_date }} · {{ assessment.title }} · {{ assessment.score }}/{{ assessment.max_score }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label>After
+                            <select name="after_assessment_id">
+                                <option value="">Not selected</option>
+                                {% for assessment in assessments %}
+                                    <option value="{{ assessment.id }}" {% if task.after_assessment_id == assessment.id %}selected{% endif %}>{{ assessment.assessment_date }} · {{ assessment.title }} · {{ assessment.score }}/{{ assessment.max_score }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <button type="submit">Save comparison</button>
+                    </form>
+                    {% if view.before_score is not none and view.after_score is not none %}
+                        <div class="comparison-result">
+                            <span>Before <b>{{ view.before_score }}%</b></span>
+                            <span>After <b>{{ view.after_score }}%</b></span>
+                            <span>Academic change <b>{{ '+' if view.progress >= 0 else '' }}{{ view.progress }} percentage points</b></span>
+                        </div>
+                    {% else %}
+                        <p class="data-note">Select two recorded assessments to measure academic progress. Task completion is tracked separately.</p>
+                    {% endif %}
+                </section>
+            </article>
+        {% else %}
+            <p>No intervention tasks match this filter.</p>
+        {% endfor %}
+    </section>
+</main>
+{% endblock %}

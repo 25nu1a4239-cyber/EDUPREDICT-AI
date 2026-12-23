@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Generate feedback - {{ student.name }}{% endblock %}
+{% block content %}
+<main class="feedback-page">
+    <header class="feedback-heading"><div><p class="eyebrow">Automatic personalised feedback</p><h1>Generate feedback for {{ student.name }}</h1></div><a href="{{ url_for('student_feedback', student_id=student.id) }}">Student feedback view</a></header>
+    {% if llm_configured %}
+        <div class="alert">LLM credentials are configured. An external API request will be attempted; success or fallback is reported when generated.</div>
+    {% else %}
+        <div class="alert alert-warning">No external LLM URL/key is configured. This generator uses the transparent Python template fallback.</div>
+    {% endif %}
+    <section class="feedback-layout">
+        <form class="panel feedback-form" method="post">
+            <label>Feedback type
+                <select name="feedback_type">
+                    <option value="daily">Daily</option>
+                    <option value="weekly" selected>Weekly</option>
+                    <option value="subject-wise">Subject-wise</option>
+                    <option value="exam">Exam</option>
+                    <option value="improvement">Improvement</option>
+                </select>
+            </label>
+            <label>Subject (optional)
+                <select name="subject_id"><option value="">Overall</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select>
+            </label>
+            <button type="submit">Generate draft</button>
+        </form>
+        <article class="panel">
+            <h2>Actual supporting indicators</h2>
+            <dl class="indicator-list">
+                <dt>Assessment average</dt><dd>{{ indicators.assessment_average if indicators.assessment_average is not none else 'Not recorded' }}{% if indicators.assessment_average is not none %}%{% endif %}</dd>
+                <dt>Assessment count</dt><dd>{{ indicators.assessment_count }}</dd>
+                <dt>Trend</dt><dd>{{ indicators.trend or 'Insufficient data' }}</dd>
+                <dt>Attendance</dt><dd>{{ indicators.attendance_rate if indicators.attendance_rate is not none else 'Not recorded' }}{% if indicators.attendance_rate is not none %}%{% endif %}</dd>
+                <dt>Assignment completion</dt><dd>{{ indicators.assignment_completion if indicators.assignment_completion is not none else 'Not recorded' }}{% if indicators.assignment_completion is not none %}%{% endif %}</dd>
+            </dl>
+        </article>
+    </section>
+</main>
+{% endblock %}

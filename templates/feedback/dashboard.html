@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Feedback history{% endblock %}
+{% block content %}
+<main class="feedback-page">
+    <header class="feedback-heading"><div><p class="eyebrow">Approval workflow</p><h1>Feedback history</h1></div></header>
+    <section class="feedback-summary">
+        <article><span>Draft</span><strong>{{ counts.draft }}</strong></article>
+        <article><span>Approved</span><strong>{{ counts.approved }}</strong></article>
+        <article><span>Published</span><strong>{{ counts.published }}</strong></article>
+    </section>
+    <section class="panel feedback-history">
+        {% for record in records %}
+            <a href="{{ url_for('review_feedback', record_id=record.id) }}">
+                <span>{{ record.student.name if record.student else 'Student unavailable' }}</span>
+                <b>{{ record.feedback_type|title }}{% if record.subject %} · {{ record.subject.name }}{% endif %}</b>
+                <em>{{ record.status|title }}</em>
+                <small>{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+            </a>
+        {% else %}<p>No feedback history.</p>{% endfor %}
+    </section>
+</main>
+{% endblock %}

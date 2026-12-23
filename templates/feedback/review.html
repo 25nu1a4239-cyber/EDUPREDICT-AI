@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Review feedback{% endblock %}
+{% block content %}
+<main class="feedback-page">
+    <header class="feedback-heading"><div><p class="eyebrow">Teacher review</p><h1>{{ record.feedback_type|title }} feedback</h1><p>{{ record.student.name if record.student else 'Student unavailable' }} · {{ record.status|title }}</p></div></header>
+    <div class="alert {% if record.generation_source == 'template' %}alert-warning{% endif %}">
+        Generation source: <strong>{{ 'External LLM API' if record.generation_source == 'llm' else 'Transparent Python template fallback' }}</strong>.
+        {% if record.generation_source == 'template' %}No external AI connection was assumed.{% endif %}
+    </div>
+    <section class="feedback-layout">
+        <article class="panel">
+            <h2>Draft / approved content</h2>
+            <form method="post" action="{{ url_for('edit_feedback', record_id=record.id) }}">
+                <textarea class="feedback-editor" name="content" required>{{ record.content }}</textarea>
+                <button type="submit">Save edited draft</button>
+            </form>
+            <div class="review-actions">
+                <form method="post" action="{{ url_for('approve_feedback', record_id=record.id) }}"><button type="submit">Approve</button></form>
+                <form method="post" action="{{ url_for('publish_feedback', record_id=record.id) }}"><button type="submit">Publish</button></form>
+                <form method="post" action="{{ url_for('regenerate_feedback', record_id=record.id) }}"><button type="submit">Regenerate</button></form>
+                <form method="post" action="{{ url_for('reject_feedback', record_id=record.id) }}"><button type="submit">Reject</button></form>
+            </div>
+        </article>
+        <aside class="panel">
+            <h2>Actual supporting indicators</h2>
+            <dl class="indicator-list">
+                <dt>Assessment average</dt><dd>{{ indicators.assessment_average if indicators.assessment_average is not none else 'Not recorded' }}{% if indicators.assessment_average is not none %}%{% endif %}</dd>
+                <dt>Assessments</dt><dd>{{ indicators.assessment_count or 0 }}</dd>
+                <dt>Trend</dt><dd>{{ indicators.trend or 'Insufficient data' }}</dd>
+                <dt>Attendance</dt><dd>{{ indicators.attendance_rate if indicators.attendance_rate is not none else 'Not recorded' }}{% if indicators.attendance_rate is not none %}%{% endif %}</dd>
+                <dt>Assignment completion</dt><dd>{{ indicators.assignment_completion if indicators.assignment_completion is not none else 'Not recorded' }}{% if indicators.assignment_completion is not none %}%{% endif %}</dd>
+                <dt>Strong subjects</dt><dd>{{ indicators.strong_subjects|join(', ') if indicators.strong_subjects else 'None identified' }}</dd>
+                <dt>Weak subjects</dt><dd>{{ indicators.weak_subjects|join(', ') if indicators.weak_subjects else 'None identified' }}</dd>
+            </dl>
+            <p>Timetable sessions: {{ timetable_count }}</p>
+            <p>Interventions: {{ intervention_counts.pending }} pending · {{ intervention_counts.completed }} completed</p>
+            <a href="{{ url_for('student_timetable', student_id=record.student_id) }}">Open timetable</a>
+            <a href="{{ url_for('student_interventions', student_id=record.student_id) }}">Open interventions</a>
+        </aside>
+    </section>
+</main>
+{% endblock %}

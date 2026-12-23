@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Intervention tracker{% endblock %}
+{% block content %}
+<main class="intervention-page">
+    <header class="intervention-heading">
+        <div><p class="eyebrow">Academic support</p><h1>Intervention tracker</h1><p>Personalised task progress and academic interventions.</p></div>
+    </header>
+
+    <section class="intervention-stats">
+        <article><span>Total tasks</span><strong>{{ counts.all }}</strong></article>
+        <article class="pending"><span>Pending</span><strong>{{ counts.pending }}</strong></article>
+        <article class="completed"><span>Completed</span><strong>{{ counts.completed }}</strong></article>
+        <article class="overdue"><span>Overdue</span><strong>{{ counts.overdue }}</strong></article>
+        <article><span>Weekly completion</span><strong>{{ weekly_completion }}%</strong></article>
+    </section>
+
+    <section class="intervention-grid">
+        <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">Task status</p><h2>Status distribution</h2></div></div>
+            <div class="intervention-chart"><canvas id="interventionStatusChart"></canvas></div>
+        </article>
+        <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">Tasks</p><h2>Status filters</h2></div></div>
+            <div class="status-filter">
+                {% for status in ['all','pending','completed','overdue'] %}
+                    <a class="{{ 'active' if status_filter == status else '' }}" href="{{ url_for('intervention_dashboard', status=status) }}">{{ status|title }}</a>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+
+    <section class="panel intervention-task-section">
+        <div class="panel-heading"><div><p class="eyebrow">{{ status_filter|title }}</p><h2>Intervention tasks</h2></div></div>
+        <div class="intervention-task-grid">
+            {% for task in tasks %}
+                <article class="task-card status-{{ 'completed' if task.completed_at or task.status == 'completed' else ('overdue' if task.deadline and task.deadline < now else 'pending') }}">
+                    <div><span>{{ task.subject.name if task.subject else 'Subject not recorded' }}</span><em>{{ task.priority|title }}</em></div>
+                    <h3>{{ task.title }}</h3>
+                    {% if task.topic %}<small>Topic/label: {{ task.topic }}</small>{% endif %}
+                    <p>{{ task.description or 'No description recorded.' }}</p>
+                    <small>Deadline: {{ task.deadline or 'Not set' }}</small>
+                    {% if task.teacher_feedback %}<blockquote>{{ task.teacher_feedback }}</blockquote>{% endif %}
+                    <a href="{{ url_for('student_interventions', student_id=task.student_id) }}">View student tasks</a>
+                </article>
+            {% else %}
+                <p>No intervention tasks match this filter.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">History</p><h2>Recently completed</h2></div></div>
+        <div class="history-list">
+            {% for task in history %}
+                <div><span>{{ task.completed_at.strftime('%Y-%m-%d %H:%M') if task.completed_at else 'Completion date unavailable' }}</span><b>{{ task.title }}</b><small>{{ task.student.name if task.student else 'Student unavailable' }}</small></div>
+            {% else %}
+                <p>No completed intervention history.</p>
+            {% endfor %}
+        </div>
+    </section>
+</main>
+<script id="intervention-dashboard-data" type="application/json">{{ {'pending': counts.pending, 'completed': counts.completed, 'overdue': counts.overdue}|tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/interventions.js') }}"></script>
+{% endblock %}

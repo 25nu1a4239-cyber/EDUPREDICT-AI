@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Attendance | EduPredict AI</title><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/premium-dark.css') }}"></head>
+<body class="dashboard-body">
+<aside class="sidebar"><a class="brand" href="{{ url_for('student_dashboard') }}"><span class="brand-mark">E</span><span class="brand-name">EduPredict <b>AI</b></span></a><nav class="sidebar-nav"><p class="nav-label">My workspace</p><a class="nav-link" href="{{ url_for('student_dashboard') }}">⌂ Dashboard</a><a class="nav-link active" href="{{ url_for('student_attendance') }}">◷ Attendance</a><a class="nav-link" href="{{ url_for('student_risk') }}">⚠ Academic Risk</a></nav></aside>
+<div class="app-shell"><header class="topbar"><span></span><div class="account"><span class="avatar">{{ student.name[:1] }}</span><div><b>{{ student.name }}</b><small>{{ student.student_number }}</small></div></div></header>
+<main class="dashboard-main attendance-page">
+<section class="page-heading"><div><p class="eyebrow">Recorded attendance</p><h1>My attendance</h1><p>{{ student.department or 'Department unavailable' }}</p></div></section>
+{% if warning %}<div class="alert alert-warning"><b>Early warning:</b> Attendance is below the configured {{ threshold|round(0)|int }}% threshold.</div>{% endif %}
+<section class="stats-grid attendance-stats">
+<article class="stat-card accent-cyan"><p>Overall attendance</p><h2>{{ percentage if percentage is not none else 'N/A' }}{% if percentage is not none %}%{% endif %}</h2></article>
+<article class="stat-card accent-green"><p>Present</p><h2>{{ present }}</h2></article>
+<article class="stat-card accent-red"><p>Absent / Leave</p><h2>{{ absent }}</h2></article>
+</section>
+<section class="analytics-grid">
+<article class="panel"><h2>Monthly attendance trend</h2><div class="attendance-chart"><canvas id="attendanceMonthChart"></canvas></div></article>
+<article class="panel"><h2>Subject-wise attendance</h2><div class="attendance-chart"><canvas id="attendanceSubjectChart"></canvas></div></article>
+</section>
+<section class="analytics-grid">
+<article class="panel"><h2>Subject summary</h2>{% for row in subject_rows %}<div class="attendance-subject"><b>{{ row.subject.name }}</b><span>{{ row.percentage if row.percentage is not none else 'N/A' }}%</span><small>{{ row.present }} present · {{ row.absent }} absent/leave</small></div>{% else %}<p>No subject-linked attendance records.</p>{% endfor %}</article>
+<article class="panel"><h2>Suggestions</h2><ul>{% for suggestion in suggestions %}<li>{{ suggestion }}</li>{% endfor %}</ul></article>
+</section>
+<section class="panel"><h2>Attendance history</h2><div class="attendance-history">{% for record in records|reverse %}<div><time>{{ record.attendance_date }}</time><b>{{ record.subject.name if record.subject else 'Subject not recorded' }}</b><span>{{ record.status|title }}</span></div>{% else %}<p>No attendance records.</p>{% endfor %}</div></section>
+</main></div>
+<script id="attendanceMonths" type="application/json">{{ monthly|map(attribute='month')|list|tojson }}</script>
+<script id="attendanceMonthlyPercentages" type="application/json">{{ monthly|map(attribute='percentage')|list|tojson }}</script>
+<script id="attendanceSubjects" type="application/json">{{ subject_rows|map(attribute='subject')|map(attribute='name')|list|tojson }}</script>
+<script id="attendanceSubjectPercentages" type="application/json">{{ subject_rows|map(attribute='percentage')|list|tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/attendance.js') }}"></script>
+</body></html>

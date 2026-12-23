@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Feedback History | EduPredict AI{% endblock %}
+{% block content %}
+<main class="feedback-history-page">
+    <header class="feedback-generator-heading">
+        <div><p class="ep-eyebrow">Faculty workspace</p><h1>Feedback History</h1><p>Review generated, approved and published feedback records.</p></div>
+        <a class="secondary-button" href="{{ url_for('faculty_feedback_generator') }}">Generate Feedback</a>
+    </header>
+    <section class="panel feedback-history-table">
+        <div class="history-table-wrap">
+            <table>
+                <thead><tr><th>Student</th><th>Roll number</th><th>Type</th><th>Faculty</th><th>Generated</th><th>Approval</th><th>Publication</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for item in history %}
+                        {% set record=item.record %}
+                        <tr>
+                            <td>{{ record.student.name if record.student else 'Unavailable' }}</td>
+                            <td>{{ record.student.student_number if record.student else 'Unavailable' }}</td>
+                            <td>{{ record.feedback_type }}</td>
+                            <td>{{ item.faculty_name }}</td>
+                            <td>{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>{{ record.status|title }}</td>
+                            <td>{{ 'Published' if record.status == 'published' else 'Not published' }}</td>
+                            <td><a href="{{ url_for('review_feedback', record_id=record.id) }}">View</a></td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="8">No feedback history available.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if task else 'Create' }} intervention task{% endblock %}
+{% block content %}
+<main class="intervention-form-page">
+    <header class="intervention-heading">
+        <div><p class="eyebrow">Personalised academic support</p><h1>{{ 'Edit' if task else 'Create' }} intervention task</h1><p>{{ student.name }}</p></div>
+        <a href="{{ url_for('student_interventions', student_id=student.id) }}">Back to tasks</a>
+    </header>
+
+    {% if suggestions %}
+        <section class="panel gap-suggestions">
+            <h2>Subject analysis suggestions</h2>
+            {% for suggestion in suggestions %}
+                <div>
+                    <b>{{ suggestion.subject.name }}</b> · {{ suggestion.average }}%
+                    {% if suggestion.topics|length %}<small>Recorded assessment labels: {{ suggestion.topics|join(', ') }}</small>{% endif %}
+                </div>
+            {% endfor %}
+        </section>
+    {% else %}
+        <div class="alert alert-warning">No subject-linked assessment analysis is available. Subject gaps cannot be inferred.</div>
+    {% endif %}
+
+    <form class="panel intervention-form" method="post">
+        <label>Task title<input name="title" required maxlength="120" value="{{ task.title if task else '' }}"></label>
+        <label>Description<textarea name="description" maxlength="255">{{ task.description if task else '' }}</textarea></label>
+        <label>Subject
+            <select name="subject_id" required>
+                <option value="">Select subject</option>
+                {% for subject in subjects %}
+                    <option value="{{ subject.id }}" {% if task and task.subject_id == subject.id %}selected{% endif %}>{{ subject.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Topic or recorded assessment label<input name="topic" maxlength="255" value="{{ task.topic if task else '' }}"></label>
+        <label>Deadline<input type="date" name="deadline" required value="{{ task.deadline.isoformat() if task and task.deadline else '' }}"></label>
+        <label>Priority
+            <select name="priority">
+                {% for priority in ['low','medium','high'] %}
+                    <option value="{{ priority }}" {% if (task.priority if task else 'medium') == priority %}selected{% endif %}>{{ priority|title }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Assigned to<input name="assigned_to" maxlength="120" value="{{ task.assigned_to if task else '' }}"></label>
+        <label>Linked personalised timetable session
+            <select name="timetable_session_id">
+                <option value="">No linked session</option>
+                {% for session in timetable_sessions %}
+                    <option value="{{ session.id }}" {% if task and task.timetable_session_id == session.id %}selected{% endif %}>{{ session.session_date }} {{ session.start_time.strftime('%H:%M') if session.start_time }} · {{ session.subject.name if session.subject else 'Subject not recorded' }} · {{ session.topic or 'Subject review' }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% if not task %}
+            <label>Before assessment
+                <select name="before_assessment_id">
+                    <option value="">Not selected</option>
+                    {% for assessment in assessments %}
+                        <option value="{{ assessment.id }}">{{ assessment.assessment_date }} · {{ assessment.title }} · {{ assessment.score }}/{{ assessment.max_score }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        {% endif %}
+        <button type="submit">{{ 'Save changes' if task else 'Create task' }}</button>
+    </form>
+</main>
+{% endblock %}

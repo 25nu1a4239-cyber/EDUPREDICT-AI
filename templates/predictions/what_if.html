@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}What-if simulator - {{ student.name }}{% endblock %}
+{% block content %}
+<main class="what-if-page">
+    <header class="what-if-heading">
+        <div><p class="eyebrow">Explainable AI · scenario analysis</p><h1>What-if Learning Simulator</h1><p>{{ student.name }}</p></div>
+        <a href="{{ url_for('student_prediction', student_id=student.id) }}">Back to prediction</a>
+    </header>
+    <div class="alert alert-warning"><strong>Hypothetical simulation only.</strong> Values entered below are scenarios, not actual student results or evidence of causation.</div>
+    {% if status.synthetic_demo %}
+        <div class="alert alert-warning">The loaded model was trained on synthetic demo data for UI testing and is not a validated real-world model.</div>
+    {% elif not status.available %}
+        <div class="alert alert-warning">{{ status.reason }}</div>
+    {% endif %}
+
+    {% if status.available %}
+        <section class="what-if-comparison">
+            <article class="panel baseline">
+                <p class="eyebrow">Actual available indicators</p><h2>Baseline</h2>
+                {% if baseline_result %}
+                    <strong>{{ "At risk" if baseline_result.at_risk else "Not at risk" }}</strong>
+                    <span>{{ "%.1f"|format(baseline_result.probability * 100) }}% model probability</span>
+                {% endif %}
+                <dl>
+                    <dt>Assessment mean</dt><dd>{{ baseline.assessment_mean }}</dd>
+                    <dt>Assessment count</dt><dd>{{ baseline.assessment_count }}</dd>
+                    <dt>Attendance</dt><dd>{{ baseline.attendance_rate }}%</dd>
+                    <dt>Assignment completion</dt><dd>{{ baseline.assignment_completion }}%</dd>
+                    <dt>Learning activity</dt><dd>{{ baseline.learning_activity }}</dd>
+                </dl>
+            </article>
+            <article class="panel hypothetical">
+                <p class="eyebrow">User-entered scenario</p><h2>Hypothetical</h2>
+                {% if hypothetical_result %}
+                    <strong>{{ "At risk" if hypothetical_result.at_risk else "Not at risk" }}</strong>
+                    <span>{{ "%.1f"|format(hypothetical_result.probability * 100) }}% model probability</span>
+                {% else %}<span>Run scenario to calculate</span>{% endif %}
+                <dl>
+                    <dt>Assessment mean</dt><dd>{{ hypothetical.assessment_mean }}</dd>
+                    <dt>Assessment count</dt><dd>{{ hypothetical.assessment_count }}</dd>
+                    <dt>Attendance</dt><dd>{{ hypothetical.attendance_rate }}%</dd>
+                    <dt>Assignment completion</dt><dd>{{ hypothetical.assignment_completion }}%</dd>
+                    <dt>Learning activity</dt><dd>{{ hypothetical.learning_activity }}</dd>
+                </dl>
+            </article>
+        </section>
+
+        <section class="what-if-layout">
+            <form class="panel what-if-form" method="post">
+                <h2>Edit hypothetical indicators</h2>
+                <label>Assessment mean (0–100)<input type="number" min="0" max="100" step="0.1" name="assessment_mean" value="{{ hypothetical.assessment_mean }}" required></label>
+                <label>Assessment count (non-negative)<input type="number" min="0" step="1" name="assessment_count" value="{{ hypothetical.assessment_count }}" required></label>
+                <label>Attendance (0–100)<input type="number" min="0" max="100" step="0.1" name="attendance_rate" value="{{ hypothetical.attendance_rate }}" required></label>
+                <label>Assignment completion (0–100)<input type="number" min="0" max="100" step="0.1" name="assignment_completion" value="{{ hypothetical.assignment_completion }}" required></label>
+                <label>Learning activity<input type="number" min="0" step="0.1" name="learning_activity" value="{{ hypothetical.learning_activity }}" required></label>
+                <button type="submit">Run hypothetical scenario</button>
+            </form>
+            {% if explanation %}
+                <article class="panel">
+                    <p class="eyebrow">Baseline model explanation</p>
+                    <h2>Contributing indicators</h2>
+                    <p class="data-note">{{ explanation.method }}</p>
+                    <div class="importance-list">
+                        {% for item in explanation.contributions %}
+                            <div>
+                                <span>{{ item.feature }}</span>
+                                <b>{{ "%.4f"|format(item.contribution) }}</b>
+                                <small>Actual baseline: {{ "%.1f"|format(item.actual) }}</small>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <h3>Global feature importance</h3>
+                    {% for item in explanation.global_importance %}
+                        <div class="importance-row"><span>{{ item.feature }}</span><meter min="0" max="1" value="{{ item.importance }}"></meter><b>{{ "%.4f"|format(item.importance) }}</b></div>
+                    {% endfor %}
+                    <p class="caution"><strong>Interpretation limit:</strong> associations are descriptive model explanations. They do not prove that changing a feature caused or will cause an outcome.</p>
+                </article>
+            {% endif %}
+        </section>
+    {% endif %}
+</main>
+{% endblock %}

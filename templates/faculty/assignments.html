@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}AI Assignment Evaluator{% endblock %}
+{% block content %}
+<main class="assignment-evaluator-page">
+    <header class="assignment-heading">
+        <div><p class="ep-eyebrow">Faculty workspace</p><h1>AI Assignment Evaluator</h1><p>Create rubric-based assignments and use AI to support consistent, personalized evaluation.</p></div>
+    </header>
+
+    <form method="post" id="assignmentCreateForm" class="assignment-create-layout" enctype="multipart/form-data">
+        <section class="panel assignment-form-panel">
+            <h2>Assignment details</h2>
+            <div class="assignment-form-grid">
+                <div class="form-column">
+                    <label>Title<input name="title" required maxlength="255"></label>
+                    <label>Section<select name="section" required><option value="">Select section</option>{% for section in sections %}<option>{{ section }}</option>{% endfor %}</select></label>
+                    <label>Maximum marks<input type="number" name="max_marks" value="100" min="1" required></label>
+                    <label>Difficulty<select name="difficulty"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select></label>
+                    <label>Programming language<select name="programming_language"><option>None</option><option>Python</option><option>Java</option><option>C</option><option>C++</option><option>JavaScript</option></select></label>
+                </div>
+                <div class="form-column">
+                    <label>Subject<select name="subject_id" id="subjectSelect" required><option value="">Select subject</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }} · {{ subject.code }}</option>{% endfor %}</select></label>
+                    <label>Branch<select name="branch" required><option value="">Select branch</option>{% for branch in branches %}<option>{{ branch }}</option>{% endfor %}</select></label>
+                    <label>Semester<select name="semester" required><option value="">Select semester</option>{% for semester in range(1,9) %}<option>{{ semester }}</option>{% endfor %}</select></label>
+                    <label>Assignment type<select name="assignment_type"><option>Theory</option><option>Programming</option><option>Practical</option><option>Case Study</option><option>Research</option></select></label>
+                    <label>Academic year<input name="academic_year" placeholder="e.g. 2025-2026"></label>
+                    <label>Deadline<input type="date" name="deadline" required></label>
+                    <label>Faculty attachment<input type="file" name="attachment"></label>
+                </div>
+            </div>
+            <button class="primary-button generate-assignment" id="generateAssignment" type="button">✦ Generate Subject Assignment</button>
+            <p id="generateStatus" class="data-note"></p>
+        </section>
+
+        <section class="panel assignment-text-panel">
+            <h2>Assignment content</h2>
+            <label>Description<textarea name="description" rows="5" required></textarea></label>
+            <label>Questions<textarea name="questions" rows="7" required placeholder="One question per line"></textarea></label>
+            <label>Instructions<textarea name="instructions" rows="5" required></textarea></label>
+            <label>Reference answer / model solution (optional)<textarea name="reference_answer" rows="7"></textarea></label>
+        </section>
+
+        <section class="panel rubric-panel">
+            <div class="rubric-heading"><div><p class="ep-eyebrow">Evaluation criteria</p><h2>EVALUATION RUBRIC</h2></div><span id="rubricTotal">100%</span></div>
+            <p class="rubric-warning">Criteria weights must total 100%.</p>
+            <div id="rubricRows">
+                <div class="rubric-row">
+                    <input name="criterion_name" value="Correctness" required>
+                    <textarea name="criterion_description" placeholder="Criterion description">Accuracy and correctness of the submitted answer.</textarea>
+                    <input class="rubric-weight" type="number" name="criterion_weight" value="40" min="0" max="100" required>
+                    <button type="button" class="remove-rubric">Remove</button>
+                </div>
+                <div class="rubric-row">
+                    <input name="criterion_name" value="Concept Understanding" required>
+                    <textarea name="criterion_description" placeholder="Criterion description">Understanding of relevant concepts.</textarea>
+                    <input class="rubric-weight" type="number" name="criterion_weight" value="30" min="0" max="100" required>
+                    <button type="button" class="remove-rubric">Remove</button>
+                </div>
+                <div class="rubric-row">
+                    <input name="criterion_name" value="Presentation" required>
+                    <textarea name="criterion_description" placeholder="Criterion description">Structure, clarity and presentation.</textarea>
+                    <input class="rubric-weight" type="number" name="criterion_weight" value="30" min="0" max="100" required>
+                    <button type="button" class="remove-rubric">Remove</button>
+                </div>
+            </div>
+            <button type="button" id="addRubric" class="secondary-button">＋ Add criterion</button>
+            <input type="hidden" name="rubric_json" id="rubricJson">
+            <button class="primary-button create-assignment" id="createAssignment" type="submit">Create Assignment</button>
+        </section>
+    </form>
+
+    <section class="your-assignment-section">
+        <header>
+            <div><p class="ep-eyebrow">Faculty records</p><h2>YOUR ASSIGNMENTS</h2></div>
+            <div class="assignment-filter-controls">
+                <input id="assignmentSearch" type="search" placeholder="Search assignments">
+                <select id="assignmentSectionFilter"><option value="">All sections</option>{% for section in sections %}<option>{{ section }}</option>{% endfor %}</select>
+                <select id="assignmentSubjectFilter"><option value="">All subjects</option>{% for subject in subjects %}<option value="{{ subject.name }}">{{ subject.name }}</option>{% endfor %}</select>
+            </div>
+        </header>
+        <div class="assignment-card-grid">
+            {% for assignment in assignments %}
+                <article class="assignment-card" data-search="{{ assignment.title|lower }} {{ assignment.subject.name|lower if assignment.subject else '' }}" data-section="{{ assignment.section }}" data-subject="{{ assignment.subject.name if assignment.subject else '' }}">
+                    <div><span>{{ assignment.subject.code if assignment.subject else 'SUBJECT' }}</span><em>{{ assignment.section }}</em></div>
+                    <h3>{{ assignment.title }}</h3>
+                    <p>{{ assignment.assignment_type }} · {{ assignment.difficulty }}</p>
+                    <dl><dt>Due</dt><dd>{{ assignment.deadline or 'Not set' }}</dd><dt>Marks</dt><dd>{{ assignment.max_marks }}</dd><dt>Submissions</dt><dd>{{ submission_counts.get(assignment.id, 0) }}</dd><dt>Status</dt><dd>{{ 'Closed' if assignment.deadline and assignment.deadline < now else 'Active' }}</dd></dl>
+                    <a href="{{ url_for('faculty_assignment_submissions', assignment_id=assignment.id) }}">Review Submissions</a>
+                </article>
+            {% else %}
+                <div class="empty-state">No assignments created yet.</div>
+            {% endfor %}
+        </div>
+    </section>
+</main>
+<script src="{{ url_for('static', filename='js/assignment_evaluator.js') }}"></script>
+{% endblock %}

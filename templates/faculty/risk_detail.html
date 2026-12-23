@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Risk detail | {{ student.name }}{% endblock %}
+{% block content %}
+<main class="risk-detail">
+    <a href="{{ url_for('faculty_risk') }}">← Academic risk dashboard</a>
+    {% if row %}
+    <header><div><p class="eyebrow">Student risk explanation</p><h1>{{ student.name }}</h1><p>{{ student.student_number }} · {{ student.department }}</p></div><span class="risk-badge {{ row.category|lower }}">{{ row.category }}</span></header>
+    <section class="risk-detail-grid">
+        <article class="panel"><h2>Indicators</h2><dl>
+            <dt>Average marks</dt><dd>{{ row.indicators.average_marks if row.indicators.average_marks is not none else 'N/A' }}</dd>
+            <dt>Attendance</dt><dd>{{ row.indicators.attendance if row.indicators.attendance is not none else 'N/A' }}{% if row.indicators.attendance is not none %}%{% endif %}</dd>
+            <dt>Assignment completion</dt><dd>{{ row.indicators.assignment_completion if row.indicators.assignment_completion is not none else 'N/A' }}{% if row.indicators.assignment_completion is not none %}%{% endif %}</dd>
+            <dt>Trend</dt><dd>{{ row.indicators.trend or 'Insufficient data' }}</dd>
+        </dl><h3>Subject marks</h3>{% for code,value in row.indicators.marks.items() %}<p>{{ code }}: {{ value }}%</p>{% else %}<p>No subject marks recorded.</p>{% endfor %}</article>
+        <article class="panel"><h2>Rationale and support</h2><p>{{ row.rationale }}</p><ul>{% for action in row.actions %}<li>{{ action }}</li>{% endfor %}</ul>
+            {% if row.synthetic_score is not none %}<p><b>Synthetic/demo model score:</b> {{ row.synthetic_score }}%</p>{% endif %}
+            <p class="data-note">Support category is based on documented demo thresholds. Synthetic model scores are not calibrated real-world probabilities.</p>
+        </article>
+    </section>
+    {% endif %}
+    <section class="panel">
+        <h2>Early-warning alerts</h2>
+        {% for alert in alerts %}
+        <div class="alert-row"><div><b>{{ alert.alert_type }}</b><p>{{ alert.reason }}</p><small>{{ alert.created_at.strftime('%Y-%m-%d') }}</small></div>
+            {% if not alert.reviewed %}
+                <form method="post" action="{{ url_for('review_risk_alert',alert_id=alert.id) }}"><button type="submit">Mark reviewed</button></form>
+                <form method="post" action="{{ url_for('assign_risk_alert',alert_id=alert.id) }}"><button type="submit">Assign intervention</button></form>
+            {% else %}<span>Reviewed{% if alert.intervention_id %} + intervention assigned{% endif %}</span>{% endif %}
+        </div>
+        {% else %}<p>No alerts generated.</p>{% endfor %}
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Academic risk | EduPredict AI{% endblock %}
+{% block content %}
+<main class="risk-page">
+    <header class="risk-heading"><div><p class="eyebrow">Early warning system</p><h1>Academic risk analysis</h1><p>Support categories use documented demo thresholds, not judgments of ability.</p></div>
+        <form method="post" action="{{ url_for('generate_risk_alerts') }}"><button class="primary-button" type="submit">Generate alerts</button></form>
+    </header>
+    {% if model_status.synthetic_demo %}
+        <div class="alert alert-warning"><strong>Synthetic/demo model present.</strong> Saved-model scores are shown only as an explicitly labeled synthetic demo and are not calibrated real-world probabilities.</div>
+    {% elif not model_status.available %}
+        <div class="alert alert-warning"><strong>Model not trained.</strong> {{ model_status.reason }}</div>
+    {% endif %}
+    <section class="risk-stats">
+        <article><span>Students analysed</span><strong>{{ counts.LOW + counts.MEDIUM + counts.HIGH }}</strong></article>
+        <article class="low"><span>Low risk</span><strong>{{ counts.LOW }}</strong></article>
+        <article class="medium"><span>Medium risk</span><strong>{{ counts.MEDIUM }}</strong></article>
+        <article class="high"><span>High risk</span><strong>{{ counts.HIGH }}</strong></article>
+    </section>
+    <section class="panel risk-controls">
+        <form method="get">
+            <input name="search" value="{{ request.args.get('search','') }}" placeholder="Search name or login ID">
+            <select name="department"><option value="">All departments</option>{% for d in ['CSE','IT','ECE','EEE'] %}<option value="{{ d }}" {% if request.args.get('department')==d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+            <select name="category"><option value="">All risk</option>{% for c in ['LOW','MEDIUM','HIGH'] %}<option value="{{ c }}" {% if request.args.get('category')==c %}selected{% endif %}>{{ c|title }}</option>{% endfor %}</select>
+            <button type="submit">Filter</button>
+        </form>
+    </section>
+    <section class="risk-layout">
+        <article class="panel"><h2>Risk distribution</h2><canvas id="riskDistribution"></canvas></article>
+        <article class="panel"><h2>Support priority</h2><div class="risk-table-wrap"><table><thead><tr><th>Student</th><th>Department</th><th>Category</th><th>Synthetic demo score</th><th></th></tr></thead><tbody>
+            {% for row in rows %}
+                <tr><td><b>{{ row.student.name }}</b><small>{{ row.student.student_number }}</small></td><td>{{ row.student.department or 'N/A' }}</td><td><span class="risk-badge {{ row.category|lower }}">{{ row.category }}</span></td><td>{{ row.synthetic_score if row.synthetic_score is not none else 'N/A' }}{% if row.synthetic_score is not none %}%{% endif %}</td><td><a href="{{ url_for('faculty_risk_detail',student_id=row.student.id) }}">Details</a></td></tr>
+            {% else %}<tr><td colspan="5">No students match filters.</td></tr>{% endfor %}
+        </tbody></table></div></article>
+    </section>
+</main>
+<script id="riskCounts" type="application/json">{{ counts|tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/risk.js') }}"></script>
+{% endblock %}

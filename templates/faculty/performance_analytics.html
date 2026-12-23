@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Performance Analytics | EduPredict AI{% endblock %}
+{% block content %}
+<main class="performance-page">
+    <header class="performance-heading"><div><p class="eyebrow">Faculty academic analytics</p><h1>Student performance analytics</h1></div></header>
+    <form class="performance-filter" method="get">
+        <label>Student
+            <select name="student_id" onchange="this.form.submit()">
+                {% for student in students %}<option value="{{ student.id }}" {% if selected and selected.id == student.id %}selected{% endif %}>{{ student.name }} · {{ student.student_number }}</option>{% endfor %}
+            </select>
+        </label>
+    </form>
+    {% if selected and analytics %}
+        <h2>{{ selected.name }} · {{ selected.student_number }}</h2>
+        {% if not analytics.subject_marks %}<div class="alert alert-warning">No subject marks are recorded for this student.</div>{% endif %}
+        <section class="stats-grid performance-stats">
+            <article class="stat-card accent-blue"><p>Average marks</p><h2>{{ analytics.average if analytics.average is not none else 'N/A' }}{% if analytics.average is not none %}%{% endif %}</h2></article>
+            <article class="stat-card accent-green"><p>Strongest</p><h2>{{ analytics.strongest.subject if analytics.strongest else 'N/A' }}</h2></article>
+            <article class="stat-card accent-orange"><p>Weakest</p><h2>{{ analytics.weakest.subject if analytics.weakest else 'N/A' }}</h2></article>
+        </section>
+        <section class="analytics-grid">
+            <article class="panel"><h2>Subject-wise marks</h2><div class="performance-chart"><canvas id="subjectBarChart"></canvas></div></article>
+            <article class="panel"><h2>Subject performance percentages</h2><div class="performance-chart"><canvas id="subjectLineChart"></canvas></div></article>
+        </section>
+        <section class="analytics-grid">
+            <article class="panel"><h2>Assessment history</h2><div class="performance-chart"><canvas id="historyChart"></canvas></div></article>
+            <article class="panel"><h2>Explanation & suggestions</h2><ul class="performance-explanation">{% for explanation in analytics.explanations %}<li>{{ explanation }}</li>{% endfor %}</ul></article>
+        </section>
+        <script id="performanceSubjectLabels" type="application/json">{{ analytics.subject_marks|map(attribute='subject')|list|tojson }}</script>
+        <script id="performanceSubjectMarks" type="application/json">{{ analytics.subject_marks|map(attribute='marks')|list|tojson }}</script>
+        <script id="performanceSubjectPercentages" type="application/json">{{ analytics.subject_marks|map(attribute='percentage')|list|tojson }}</script>
+        <script id="performanceHistoryLabels" type="application/json">{{ analytics.history|map(attribute='date')|list|tojson }}</script>
+        <script id="performanceHistoryValues" type="application/json">{{ analytics.history|map(attribute='percentage')|list|tojson }}</script>
+    {% endif %}
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/performance_analytics.js') }}"></script>
+{% endblock %}

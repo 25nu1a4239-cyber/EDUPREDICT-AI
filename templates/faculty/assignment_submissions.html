@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Assignment submissions{% endblock %}
+{% block content %}
+<main class="assignment-review-page">
+    <header class="assignment-heading"><div><p class="ep-eyebrow">Faculty review</p><h1>{{ assignment.title }}</h1><p>{{ assignment.subject.name if assignment.subject else 'Subject unavailable' }} · {{ assignment.section }} · {{ assignment.assignment_type }}</p></div></header>
+    <section class="panel assignment-review-details">
+        <h2>Assignment details</h2>
+        <p>{{ assignment.description or 'No description.' }}</p>
+        <p><b>Instructions:</b> {{ assignment.instructions or 'No instructions.' }}</p>
+        <p><b>Maximum marks:</b> {{ assignment.max_marks }}</p>
+        <p><b>Due:</b> {{ assignment.deadline or 'Not set' }}</p>
+    </section>
+    <section class="submission-list">
+        <form id="bulkEvaluateForm" method="post" action="{{ url_for('faculty_bulk_evaluate') }}" class="bulk-evaluate-form"></form>
+        {% for submission in submissions %}
+            {% set evaluation = submission_evaluations.get(submission.id) %}
+            <article class="panel submission-card">
+                <label class="submission-select"><input form="bulkEvaluateForm" type="checkbox" name="submission_ids" value="{{ submission.id }}"> Select submission</label>
+                <header><div><b>{{ submission.student.name if submission.student else 'Student unavailable' }}</b><small>{{ submission.student.student_number if submission.student else '' }} · Submitted {{ submission.submitted_at.strftime('%Y-%m-%d %H:%M') }}</small></div><span>{{ submission.status|title }}</span></header>
+                <div class="submission-content">
+                    <h3>Submission</h3>
+                    <pre>{{ submission.submission_text or 'No text submitted.' }}</pre>
+                    {% if submission.file_path %}<a href="{{ url_for('download_assignment_submission', submission_id=submission.id) }}">Download {{ submission.file_name }}</a>{% endif %}
+                </div>
+                {% if evaluation %}
+                    <div class="evaluation-panel">
+                        <h3>AI suggested evaluation</h3>
+                        <p><b>Suggested marks:</b> {{ evaluation.suggested_marks or 'Unavailable' }}/{{ assignment.max_marks }}</p>
+                        <p><b>Correctness:</b> {{ evaluation.correctness or 'Unavailable' }}</p>
+                        <p><b>Concept understanding:</b> {{ evaluation.concept_understanding or 'Unavailable' }}</p>
+                        <p><b>Missing concepts:</b> {{ evaluation.missing_concepts or 'Unavailable' }}</p>
+                        <p><b>Strengths:</b> {{ evaluation.strengths or 'Unavailable' }}</p>
+                        <p><b>Suggestions:</b> {{ evaluation.improvement_suggestions or 'Unavailable' }}</p>
+                        <p><b>Remarks:</b> {{ evaluation.personalized_remarks or 'Unavailable' }}</p>
+                    </div>
+                {% endif %}
+                <div class="submission-actions">
+                    <form method="post" action="{{ url_for('faculty_evaluate_submission', submission_id=submission.id) }}"><button type="submit">Generate / Regenerate AI Evaluation</button></form>
+                    {% if submission.status != 'resubmission_required' %}
+                        <form method="post" action="{{ url_for('faculty_request_resubmission', submission_id=submission.id) }}"><button type="submit">Request Resubmission</button></form>
+                    {% endif %}
+                    {% if evaluation %}
+                        <form method="post" action="{{ url_for('faculty_approve_submission', submission_id=submission.id) }}">
+                            <label>Faculty marks<input type="number" name="faculty_marks" min="0" max="{{ assignment.max_marks }}" value="{{ evaluation.faculty_marks if evaluation.faculty_marks is not none else evaluation.suggested_marks }}"></label>
+                            <label>Faculty remarks<textarea name="faculty_remarks">{{ evaluation.faculty_remarks or '' }}</textarea></label>
+                            <button type="submit">Approve Evaluation</button>
+                        </form>
+                        {% if evaluation.status == 'approved' %}
+                            <form method="post" action="{{ url_for('faculty_publish_submission', submission_id=submission.id) }}"><button type="submit">Publish Results</button></form>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </article>
+        {% else %}
+            <div class="panel">No student submissions available.</div>
+        {% endfor %}
+        {% if submissions %}<button type="submit" form="bulkEvaluateForm">Evaluate selected submissions</button>{% endif %}
+    </section>
+</main>
+{% endblock %}

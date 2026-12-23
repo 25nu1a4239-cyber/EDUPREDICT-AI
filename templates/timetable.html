@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Study timetable - {{ student.name }}{% endblock %}
+{% block content %}
+<main class="timetable-page">
+    <header class="timetable-heading">
+        <div>
+            <p class="eyebrow">Personalised learning plan</p>
+            <h1>Weekly study timetable</h1>
+            <p>{{ student.name }} · {{ student.grade }}{% if student.section %} · {{ student.section }}{% endif %}</p>
+        </div>
+        <form method="post">
+            <input type="hidden" name="action" value="generate">
+            <button class="primary-button" type="submit">Generate / regenerate</button>
+        </form>
+    </header>
+
+    {% if performances %}
+        <section class="timetable-analysis">
+            <h2>Connected subject analysis</h2>
+            <div class="performance-chips">
+                {% for item in performances %}
+                    <span class="{{ item.level }}">
+                        {{ item.subject.name }} · {{ "%.1f"|format(item.average) }}% · {{ item.level|title }}
+                    </span>
+                {% endfor %}
+            </div>
+            <small>Weak subjects receive additional allocation. Topics use existing assessment titles only; where none exist, "Subject review" is used.</small>
+        </section>
+    {% else %}
+        <div class="alert alert-warning">No subject-linked assessment scores are available. Timetable generation cannot personalise subject allocation honestly until subject assessment data exists.</div>
+    {% endif %}
+
+    <section class="timetable-layout">
+        <div class="panel weekly-panel">
+            <div class="panel-heading"><div><p class="eyebrow">Calendar</p><h2>Weekly view</h2></div></div>
+            {% if sessions %}
+                <div class="weekly-grid">
+                    {% set ns = namespace(days=[]) %}
+                    {% for key, day_sessions in grouped_sessions.items() %}
+                        <article class="day-column">
+                            <h3>{{ key }}</h3>
+                            {% for item in day_sessions %}
+                                <div class="study-session priority-{{ item.priority }}">
+                                    <b>{{ item.start_time.strftime('%H:%M') }}–{{ item.end_time.strftime('%H:%M') }}</b>
+                                    <strong>{{ item.subject.name if item.subject else 'Subject not recorded' }}</strong>
+                                    <small>{{ item.topic or 'Subject review' }}</small>
+                                    <em>{{ item.priority|title }} priority</em>
+                                    <details>
+                                        <summary>Edit</summary>
+                                        <form method="post" action="{{ url_for('edit_timetable_session', session_id=item.id) }}">
+                                            <label>Start <input type="time" name="start_time" value="{{ item.start_time.strftime('%H:%M') }}" required></label>
+                                            <label>End <input type="time" name="end_time" value="{{ item.end_time.strftime('%H:%M') }}" required></label>
+                                            <label>Topic <input name="topic" value="{{ item.topic or '' }}"></label>
+                                            <label>Priority
+                                                <select name="priority">
+                                                    {% for priority in ['low','medium','high'] %}
+                                                        <option value="{{ priority }}" {% if item.priority == priority %}selected{% endif %}>{{ priority|title }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </label>
+                                            <label>Objective <textarea name="learning_objective">{{ item.learning_objective or '' }}</textarea></label>
+                                            <button type="submit">Save</button>
+                                        </form>
+                                        <form method="post" action="{{ url_for('delete_timetable_session', session_id=item.id) }}">
+                                            <button type="submit">Delete</button>
+                                        </form>
+                                        {% if item.completion_status != 'completed' %}
+                                            <form method="post" action="{{ url_for('complete_timetable_session', session_id=item.id) }}">
+                                                <button type="submit">Mark completed</button>
+                                            </form>
+                                        {% else %}
+                                            <small>Completed {{ item.completed_at.strftime('%Y-%m-%d %H:%M') if item.completed_at else '' }}</small>
+                                        {% endif %}
+                                    </details>
+                                </div>
+                            {% endfor %}
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state gaps-empty">
+                    <h2>No sessions yet</h2>
+                    <p>Generate a timetable after subject assessment data is available.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <section class="panel daily-panel">
+            <div class="panel-heading"><div><p class="eyebrow">Day agenda</p><h2>Daily view</h2></div></div>
+            {% if sessions %}
+                {% for key, day_sessions in grouped_sessions.items() %}
+                    <div class="daily-day">
+                        <h3>{{ key }}</h3>
+                        {% for item in day_sessions %}
+                            <div class="daily-session">
+                                <time>{{ item.start_time.strftime('%H:%M') }}–{{ item.end_time.strftime('%H:%M') }}</time>
+                                <div><b>{{ item.subject.name if item.subject else 'Subject not recorded' }}</b><span>{{ item.topic or 'Subject review' }}</span></div>
+                                <em>{{ item.priority|title }}</em>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="data-note">No sessions to show in daily view.</p>
+            {% endif %}
+        </section>
+
+        <aside class="settings-column">
+            <article class="panel">
+                <div class="panel-heading"><div><p class="eyebrow">Study preferences</p><h2>Availability</h2></div></div>
+                <form method="post" action="{{ url_for('update_timetable_availability', student_id=student.id) }}" class="availability-form">
+                    {% for day in ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}
+                        {% set ns = namespace(slot=none) %}
+                        {% for available in availability %}
+                            {% if available.day_of_week == day %}{% set ns.slot = available %}{% endif %}
+                        {% endfor %}
+                        {% set slot = ns.slot %}
+                        <div class="availability-row">
+                            <b>{{ day }}</b>
+                            <input type="time" name="{{ day|lower }}_start" value="{{ slot.start_time.strftime('%H:%M') if slot else '' }}">
+                            <input type="time" name="{{ day|lower }}_end" value="{{ slot.end_time.strftime('%H:%M') if slot else '' }}">
+                            <label><input type="checkbox" name="{{ day|lower }}_preferred" {% if slot and slot.preferred %}checked{% endif %}> Preferred</label>
+                        </div>
+                    {% endfor %}
+                    <button type="submit">Save availability</button>
+                </form>
+            </article>
+
+            <article class="panel">
+                <div class="panel-heading"><div><p class="eyebrow">Exam planner</p><h2>Upcoming exams</h2></div></div>
+                <form method="post" action="{{ url_for('add_student_exam', student_id=student.id) }}">
+                    <label>Title <input name="title" required></label>
+                    <label>Subject
+                        <select name="subject_id" required>
+                            <option value="">Select subject</option>
+                            {% for item in performances %}
+                                <option value="{{ item.subject_id }}">{{ item.subject.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label>Date <input type="date" name="exam_date" required></label>
+                    <label>Priority
+                        <select name="priority"><option>low</option><option selected>medium</option><option>high</option></select>
+                    </label>
+                    <button type="submit">Add exam</button>
+                </form>
+                {% for exam in exams %}
+                    <div class="exam-row">
+                        <span><b>{{ exam.title }}</b><small>{{ exam.subject.name if exam.subject else 'Subject not recorded' }} · {{ exam.exam_date }}</small></span>
+                        <form method="post" action="{{ url_for('delete_student_exam', exam_id=exam.id) }}"><button type="submit">Delete</button></form>
+                    </div>
+                {% else %}
+                    <p class="data-note">No upcoming exams recorded.</p>
+                {% endfor %}
+            </article>
+        </aside>
+    </section>
+</main>
+{% endblock %}

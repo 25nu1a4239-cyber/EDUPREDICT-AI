@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>All Students | EduPredict AI</title><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/premium-dark.css') }}"></head>
+<body class="dashboard-body">
+<aside class="sidebar"><a class="brand" href="{{ url_for('faculty_dashboard') }}"><span class="brand-mark">E</span><span class="brand-name">EduPredict <b>AI</b></span></a><nav class="sidebar-nav"><p class="nav-label">Faculty workspace</p><a class="nav-link" href="{{ url_for('faculty_dashboard') }}">⌂ Dashboard</a><a class="nav-link active" href="{{ url_for('students') }}">♙ All Students</a><a class="nav-link" href="{{ url_for('reports') }}">▥ Reports</a><a class="nav-link" href="{{ url_for('logout') }}">→ Logout</a></nav></aside>
+<div class="app-shell"><header class="topbar"><span></span></header><main class="dashboard-main">
+<section class="page-heading"><div><p class="eyebrow">Fictional demo records</p><h1>All students</h1><p>Year 2 · Semester 4</p></div></section>
+<form class="report-filters" method="get"><label>Search<input name="search" value="{{ request.args.get('search','') }}" placeholder="Name, ID or email"></label><label>Department<select name="department"><option value="">All departments</option>{% for department in ['CSE','IT','ECE','EEE'] %}<option value="{{ department }}">{{ department }}</option>{% endfor %}</select></label><button type="submit">Apply</button></form>
+<div class="report-table-wrap"><table><thead><tr><th>Student</th><th>Login ID</th><th>Department</th><th>Average marks</th><th>Attendance</th><th>Status</th><th>Action</th></tr></thead><tbody>
+{% for row in student_rows %}
+{% set student=row.student %}{% set avg=row.average %}{% set attendance=row.attendance %}
+<tr><td><b>{{ student.name }}</b></td><td>{{ student.student_number }}</td><td>{{ student.department or 'N/A' }}</td><td>{{ avg|round(1) }}%</td><td>{{ attendance }}%</td><td>{{ 'Low risk' if avg>=75 else ('Medium risk' if avg>=60 else 'High risk') }}</td><td><a href="{{ url_for('student_profile',student_id=student.id) }}">View profile</a></td></tr>
+{% endfor %}
+</tbody></table></div>
+</main></div>
+</body></html>

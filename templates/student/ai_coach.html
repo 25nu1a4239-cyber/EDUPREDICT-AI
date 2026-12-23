@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}AI Coach | EduPredict AI{% endblock %}
+{% block content %}
+<main class="ai-coach-page" data-conversation-id="{{ conversation.id if conversation else '' }}">
+    <aside class="coach-sidebar">
+        <div class="coach-sidebar-head">
+            <div><span class="coach-logo">AI</span><div><b>AI Coach</b><small>Personal learning assistant</small></div></div>
+            <form method="post" action="{{ url_for('student_ai_coach') }}">
+                <input type="hidden" name="message" value="Hello, help me plan my next study step.">
+                <button type="submit">＋ New chat</button>
+            </form>
+        </div>
+        <nav class="conversation-list">
+            {% for item in conversations %}
+                <a class="{{ 'active' if conversation and conversation.id == item.id else '' }}" href="{{ url_for('student_ai_coach_conversation', conversation_id=item.id) }}">
+                    <b>{{ item.title }}</b><small>{{ item.updated_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                </a>
+            {% else %}
+                <p>No previous conversations.</p>
+            {% endfor %}
+        </nav>
+        {% if conversation %}
+            <div class="coach-sidebar-actions">
+                <form method="post" action="{{ url_for('student_ai_coach_clear', conversation_id=conversation.id) }}"><button type="submit">Clear chat</button></form>
+                <form method="post" action="{{ url_for('student_ai_coach_delete', conversation_id=conversation.id) }}"><button type="submit">Delete chat</button></form>
+            </div>
+        {% endif %}
+    </aside>
+
+    <section class="coach-chat">
+        <header class="coach-chat-head">
+            <div><span class="coach-status"></span><div><b>EduPredict AI Coach</b><small>Student-specific educational guidance</small></div></div>
+            <span class="coach-source">Template fallback available</span>
+        </header>
+
+        <div class="coach-messages" id="coachMessages">
+            {% if conversation %}
+                {% for message in messages %}
+                    <article class="coach-message {{ message.role }}">
+                        <div class="message-avatar">{{ 'You' if message.role == 'user' else 'AI' }}</div>
+                        <div class="message-bubble">
+                            <div class="message-content" data-markdown="{{ message.content }}">{{ message.content }}</div>
+                            <small>{{ message.created_at.strftime('%H:%M') }} · {{ message.source }}</small>
+                        </div>
+                    </article>
+                {% endfor %}
+            {% else %}
+                <div class="coach-welcome">
+                    <span class="coach-welcome-logo">AI</span>
+                    <h1>Hello, {{ student.name }}</h1>
+                    <p>I can explain concepts, prepare exam answers, generate practice questions, review code errors and suggest a study plan using your available academic context.</p>
+                    <div class="suggested-prompts">
+                        <button type="button" data-prompt="Explain Python functions step by step with an example.">Explain Python functions</button>
+                        <button type="button" data-prompt="Give me 5 MCQs for Data Structures with answers.">Generate MCQs</button>
+                        <button type="button" data-prompt="Create an exam-oriented answer for DBMS normalization in 12 marks.">Prepare exam notes</button>
+                        <button type="button" data-prompt="Use my available marks and attendance to suggest my next study step.">Personalized study guidance</button>
+                    </div>
+                </div>
+            {% endif %}
+            <div class="typing-indicator" id="typingIndicator" hidden><span></span><span></span><span></span></div>
+        </div>
+
+        <form class="coach-input" id="coachForm" method="post" action="{{ url_for('student_ai_coach_message', conversation_id=conversation.id) if conversation else url_for('student_ai_coach') }}">
+            <textarea id="coachInput" name="message" rows="2" maxlength="2000" placeholder="Ask a question..." required></textarea>
+            <button type="submit" aria-label="Send message"><span aria-hidden="true">➤</span></button>
+        </form>
+        <p class="coach-disclaimer">AI responses use available student context. If no API credentials are configured, a transparent template fallback is used.</p>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js/lib/common.min.js"></script>
+<script src="{{ url_for('static', filename='js/ai_coach.js') }}"></script>
+{% endblock %}

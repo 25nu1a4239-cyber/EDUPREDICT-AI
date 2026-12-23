@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Progress reports{% endblock %}
+{% block content %}
+<main class="reports-page">
+    <header class="reports-heading">
+        <div><p class="eyebrow">Real SQLite progress</p><h1>Progress tracking and reports</h1><p>Student-wise and class-wise reporting. Missing records are shown as unavailable.</p></div>
+        <a class="primary-button" id="csvExport" href="#">Export CSV</a>
+    </header>
+    <section class="panel report-filters">
+        <label>Student
+            <select id="studentFilter"><option value="">All students</option>{% for student in students %}<option value="{{ student.id }}">{{ student.name }}</option>{% endfor %}</select>
+        </label>
+        <label>Subject
+            <select id="subjectFilter"><option value="">All subjects</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select>
+        </label>
+        <label>Start date<input type="date" id="startDate"></label>
+        <label>End date<input type="date" id="endDate"></label>
+        <button id="applyFilters" type="button">Apply filters</button>
+    </section>
+    <section class="report-summary" id="reportSummary"></section>
+    <section class="report-grid">
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Assessment history</p><h2>Assessment trend</h2></div></div><div class="report-chart"><canvas id="assessmentChart"></canvas></div></article>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Subject averages</p><h2>Subject-wise improvement</h2></div></div><div class="report-chart"><canvas id="subjectChart"></canvas></div></article>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Timetable</p><h2>Completion</h2></div></div><div class="report-chart"><canvas id="timetableChart"></canvas></div></article>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Interventions</p><h2>Outcomes</h2></div></div><div class="report-chart"><canvas id="interventionChart"></canvas></div></article>
+    </section>
+    <section class="panel report-table-panel">
+        <div class="panel-heading"><div><p class="eyebrow">Details</p><h2>Student progress report</h2></div></div>
+        <div class="report-table-wrap"><table id="reportTable"><thead><tr><th>Student</th><th>Assessments</th><th>Latest</th><th>Previous</th><th>Attendance</th><th>Assignments</th><th>Timetable</th><th>Interventions</th><th>Feedback</th></tr></thead><tbody></tbody></table></div>
+    </section>
+    <p class="data-note">Progress values are from SQLite records only. Missing or not-recorded values are shown as unavailable, not estimated.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

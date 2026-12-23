@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Account Settings | CampusMind ECAP{% endblock %}
+{% block content %}
+<main class="account-settings-page">
+    <section class="account-settings-card">
+        <p class="overview-eyebrow">Account</p>
+        <h1>Account Settings</h1>
+        <div class="account-settings-profile">
+            <span>{{ (user.username or 'U')[:1]|upper }}</span>
+            <div><b>{{ user.username }}</b><small>{{ user.email }}</small></div>
+        </div>
+        <dl>
+            <dt>Role</dt><dd>{{ user.role|title }}</dd>
+            <dt>Email</dt><dd>{{ user.email }}</dd>
+        </dl>
+        <button type="button" class="theme-toggle-action" id="changeThemeAction">Change Theme</button>
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} | Academic Performance{% endblock %}
+{% block content %}
+<main class="academic-profile-page">
+    <header class="academic-profile-header">
+        <div class="student-heading">
+            <span class="student-avatar">{{ student.name[:1]|upper }}</span>
+            <div>
+                <p class="ep-eyebrow">STUDENT / ACADEMIC PERFORMANCE</p>
+                <h1>{{ student.name }}</h1>
+                <p>{{ student.student_number }}{% if student.department %} · {{ student.department }}{% endif %}{% if student.section %} · Section {{ student.section }}{% endif %}</p>
+            </div>
+        </div>
+        <span class="student-status {{ 'active' if student.active else 'inactive' }}">{{ 'Active student' if student.active else 'Inactive student' }}</span>
+    </header>
+
+    <nav class="profile-action-bar" aria-label="Student actions">
+        <a href="{{ url_for('edit_student', student_id=student.id) }}">Edit student</a>
+        <a href="{{ url_for('student_prediction', student_id=student.id) }}">Risk prediction</a>
+        <a href="{{ url_for('learning_gaps', student_id=student.id) }}">Weak subject analysis</a>
+        <a href="{{ url_for('student_timetable', student_id=student.id) }}">Study timetable</a>
+        <a href="{{ url_for('student_interventions', student_id=student.id) }}">Interventions</a>
+        <a href="{{ url_for('student_feedback', student_id=student.id) }}">Feedback</a>
+        <a href="{{ url_for('reports') }}?student_id={{ student.id }}">Progress report</a>
+    </nav>
+
+    <section class="profile-summary-grid">
+        <article>
+            <span>Assessment average</span>
+            <strong>{% if summary is defined and summary.assessment_average is not none %}{{ summary.assessment_average }}%{% else %}N/A{% endif %}</strong>
+            <small>{{ summary.assessment_count if summary is defined else 0 }} assessments recorded</small>
+        </article>
+        <article>
+            <span>Attendance</span>
+            <strong>{% if summary is defined and summary.attendance is not none %}{{ summary.attendance }}%{% else %}N/A{% endif %}</strong>
+            <small>{{ summary.attendance_count if summary is defined else 0 }} attendance records</small>
+        </article>
+        <article>
+            <span>Assignment completion</span>
+            <strong>{% if summary is defined and summary.assignment_completion is not none %}{{ summary.assignment_completion }}%{% else %}N/A{% endif %}</strong>
+            <small>{{ student.assignments|length }} assignments recorded</small>
+        </article>
+        <article>
+            <span>Open interventions</span>
+            <strong>{{ summary.open_interventions if summary is defined else 0 }}</strong>
+            <small>{{ student.feedback|length }} feedback records</small>
+        </article>
+    </section>
+
+    <section class="profile-content-grid">
+        <article class="profile-panel profile-details">
+            <div class="profile-panel-heading"><p>STUDENT PROFILE</p><h2>Academic details</h2></div>
+            <dl>
+                <div><dt>Student number</dt><dd>{{ student.student_number }}</dd></div>
+                <div><dt>Email</dt><dd>{{ student.email or '-' }}</dd></div>
+                <div><dt>Grade / year</dt><dd>{{ student.grade or '-' }}{% if student.year %} · Year {{ student.year }}{% endif %}</dd></div>
+                <div><dt>Section</dt><dd>{{ student.section or '-' }}</dd></div>
+                <div><dt>Department</dt><dd>{{ student.department or '-' }}</dd></div>
+                <div><dt>Date of birth</dt><dd>{{ student.date_of_birth.isoformat() if student.date_of_birth else '-' }}</dd></div>
+            </dl>
+        </article>
+
+        <article class="profile-panel">
+            <div class="profile-panel-heading"><p>RECENT ACTIVITY</p><h2>Progress records</h2></div>
+            {% if student.progress_records %}
+                <div class="progress-record-list">
+                    {% for item in student.progress_records|sort(attribute='period_end',reverse=true) %}
+                        <div>
+                            <span>{{ item.period_start }} — {{ item.period_end }}</span>
+                            <strong>{{ item.score if item.score is not none else '-' }}</strong>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="profile-empty">No progress records.</p>
+            {% endif %}
+        </article>
+    </section>
+
+    <section class="profile-panel assessments-panel">
+        <div class="profile-panel-heading"><p>PERFORMANCE</p><h2>Assessments</h2></div>
+        {% if student.assessments %}
+            <div class="assessment-table">
+                <div class="assessment-table-head"><span>Assessment</span><span>Score</span><span>Performance</span></div>
+                {% for item in student.assessments %}
+                    {% set percentage = (item.score / item.max_score * 100) if item.max_score else 0 %}
+                    <div class="assessment-row">
+                        <span>{{ item.title }}</span>
+                        <strong>{{ item.score }}/{{ item.max_score }}</strong>
+                        <div class="performance-track"><span style="width: {{ percentage if percentage <= 100 else 100 }}%"></span></div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="profile-empty">No assessments recorded.</p>
+        {% endif %}
+    </section>
+
+    <section class="profile-bottom-grid">
+        <article class="profile-panel">
+            <div class="profile-panel-heading"><p>ATTENDANCE</p><h2>Recent records</h2></div>
+            {% if student.attendance_records %}
+                <div class="record-chips">
+                    {% for item in student.attendance_records|sort(attribute='attendance_date',reverse=true) %}
+                        {% if loop.index <= 12 %}<span class="{{ (item.status or '')|lower|replace(' ','-') }}"><b>{{ item.attendance_date }}</b>{{ item.status|title }}</span>{% endif %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="profile-empty">No attendance records.</p>
+            {% endif %}
+        </article>
+
+        <article class="profile-panel">
+            <div class="profile-panel-heading"><p>WORKLOAD</p><h2>Assignments</h2></div>
+            {% if student.assignments %}
+                <div class="assignment-status-list">
+                    {% for item in student.assignments %}
+                        <div><span>{{ item.title }}</span><b class="{{ (item.status or '')|lower|replace(' ','-') }}">{{ item.status|title }}</b></div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="profile-empty">No assignments recorded.</p>
+            {% endif %}
+        </article>
+    </section>
+
+    <section class="profile-bottom-grid">
+        <article class="profile-panel">
+            <div class="profile-panel-heading"><p>SUPPORT</p><h2>Interventions</h2></div>
+            {% if student.interventions %}
+                <div class="compact-record-list">{% for item in student.interventions %}<div><span>{{ item.title }}</span><b>{{ item.status|replace('_',' ')|title }}</b></div>{% endfor %}</div>
+            {% else %}<p class="profile-empty">No interventions.</p>{% endif %}
+        </article>
+        <article class="profile-panel">
+            <div class="profile-panel-heading"><p>FEEDBACK</p><h2>Recent feedback</h2></div>
+            {% if student.feedback %}
+                <div class="compact-record-list">{% for item in student.feedback|sort(attribute='created_at',reverse=true) %}{% if loop.index <= 8 %}<div><span>{{ item.comments or 'Feedback record' }}</span><b>{{ item.rating or '-' }}</b></div>{% endif %}{% endfor %}</div>
+            {% else %}<p class="profile-empty">No feedback.</p>{% endif %}
+        </article>
+    </section>
+</main>
+{% endblock %}

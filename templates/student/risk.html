@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}My academic risk{% endblock %}
+{% block content %}
+<main class="student-risk academic-support-page">
+    <header class="academic-support-header">
+        <div>
+            <p class="eyebrow">SUPPORT INDICATOR · NOT A JUDGMENT</p>
+            <h1>My academic risk</h1>
+            <p class="student-identity">{{ student.name }} <span>·</span> {{ student.student_number }}</p>
+        </div>
+        <span class="support-status {{ category|lower }}">{{ category }} SUPPORT NEED</span>
+    </header>
+
+    <section class="support-summary {{ category|lower }}">
+        <div class="support-summary-icon" aria-hidden="true">✓</div>
+        <div>
+            <p class="support-summary-label">Current snapshot</p>
+            <h2>{{ category|title }} support need</h2>
+            <p>{{ rationale }}</p>
+        </div>
+    </section>
+
+    {% if model_status.synthetic_demo and synthetic_score is not none %}
+        <div class="support-disclaimer">
+            <b>Model context</b>
+            <span>Synthetic/demo model score: {{ synthetic_score }}%. This is not a calibrated real-world probability.</span>
+        </div>
+    {% elif not model_status.available %}
+        <div class="support-disclaimer">
+            <b>Model context</b>
+            <span>Model not trained: {{ model_status.reason }}. The indicators below remain available for support planning.</span>
+        </div>
+    {% endif %}
+
+    <section class="support-section">
+        <div class="section-heading">
+            <div><p>AT-A-GLANCE</p><h2>Your indicators</h2></div>
+            <span>Recorded academic signals</span>
+        </div>
+        <div class="indicator-grid">
+            <article class="indicator-card">
+                <span class="indicator-icon">AVG</span>
+                <div><p>Average marks</p><strong>{{ indicators.average_marks if indicators.average_marks is not none else 'N/A' }}{% if indicators.average_marks is not none %}<small>%</small>{% endif %}</strong></div>
+            </article>
+            <article class="indicator-card">
+                <span class="indicator-icon">ATT</span>
+                <div><p>Attendance</p><strong>{{ indicators.attendance if indicators.attendance is not none else 'N/A' }}{% if indicators.attendance is not none %}<small>%</small>{% endif %}</strong></div>
+            </article>
+            <article class="indicator-card">
+                <span class="indicator-icon">ASM</span>
+                <div><p>Assignment completion</p><strong>{{ indicators.assignment_completion if indicators.assignment_completion is not none else 'N/A' }}{% if indicators.assignment_completion is not none %}<small>%</small>{% endif %}</strong></div>
+            </article>
+            <article class="indicator-card trend-card">
+                <span class="indicator-icon">↗</span>
+                <div><p>Recent trend</p><strong>{{ indicators.trend|title if indicators.trend else 'Insufficient data' }}</strong></div>
+            </article>
+        </div>
+    </section>
+
+    <section class="support-content-grid">
+        <article class="support-panel subject-panel">
+            <div class="section-heading compact">
+                <div><p>SUBJECT VIEW</p><h2>Subject strengths</h2></div>
+            </div>
+            {% if indicators.marks %}
+                <div class="subject-strength-list">
+                    {% for code,value in indicators.marks.items()|sort(attribute='1',reverse=true) %}
+                        <div class="subject-strength">
+                            <div><b>{{ code }}</b><span>{{ value }}%{% if loop.first %} · strongest recorded mark{% endif %}</span></div>
+                            <div class="subject-progress"><span style="width: {{ value if value <= 100 else 100 }}%"></span></div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="empty-support-text">No subject marks have been recorded yet.</p>
+            {% endif %}
+        </article>
+
+        <article class="support-panel opportunities-panel">
+            <div class="section-heading compact">
+                <div><p>NEXT STEPS</p><h2>Support opportunities</h2></div>
+            </div>
+            <ul class="support-opportunities">
+                {% for action in actions %}
+                    <li><span>{{ loop.index }}</span><p>{{ action }}</p></li>
+                {% endfor %}
+            </ul>
+        </article>
+    </section>
+</main>
+{% endblock %}

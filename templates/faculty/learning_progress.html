@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Student learning progress{% endblock %}
+{% block content %}
+<main class="learning-progress-page">
+    <header><p class="eyebrow">Faculty review</p><h1>Student learning progress</h1></header>
+    <form method="get" class="progress-filter"><label>Student<select name="student_id" onchange="this.form.submit()">{% for student in students %}<option value="{{ student.id }}" {% if selected and selected.id==student.id %}selected{% endif %}>{{ student.name }} · {{ student.student_number }}</option>{% endfor %}</select></label></form>
+    {% if selected and progress %}
+        <h2>{{ selected.name }}</h2>
+        <section class="learning-summary"><article><span>Progress</span><strong>{{ progress.progress }}%</strong></article><article><span>Completed</span><strong>{{ progress.completed }}/{{ progress.topics|length }}</strong></article></section>
+        <progress class="learning-progress" max="100" value="{{ progress.progress }}"></progress>
+        <div class="faculty-topic-table">
+            {% for topic in progress.topics %}<div><span>{{ topic.stage }}</span><b>{{ topic.topic }}</b><small>{{ topic.subject.name if topic.subject else 'General' }} · {{ 'Completed' if topic.completed else 'Pending' }}</small></div>{% endfor %}
+        </div>
+    {% endif %}
+</main>
+{% endblock %}

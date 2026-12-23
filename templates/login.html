@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | EduPredict AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/edupredict-ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium-dark.css') }}">
+</head>
+<body class="auth-body">
+    <main class="auth-shell">
+        <section class="auth-visual">
+            <div class="auth-brand"><span class="brand-mark">E</span><strong>EduPredict <b>AI</b></strong></div>
+            <div class="auth-hero-art">
+                <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+                <div class="cap">🎓</div>
+            </div>
+            <h1>Predict. Understand. <span>Enable.</span></h1>
+            <p>AI-powered predictive learning analytics and early academic intervention for faculty and students.</p>
+        </section>
+        <section class="auth-panel">
+            <div class="auth-form-wrap">
+                <p class="eyebrow">Welcome back</p>
+                <h2>Sign in to EduPredict AI</h2>
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% for category,message in messages %}<div class="alert alert-{{ category }}">{{ message }}</div>{% endfor %}
+                {% endwith %}
+                <form method="post" id="loginForm">
+                    <label>Login ID<input name="login_id" required autocomplete="username" placeholder="FAC001 or STU001"></label>
+                    <label>Password
+                        <div class="password-field"><input id="password" type="password" name="password" required placeholder="Enter password"><button type="button" id="togglePassword">Show</button></div>
+                    </label>
+                    <fieldset class="role-picker">
+                        <legend>Login as</legend>
+                        <label><input type="radio" name="role" value="faculty" checked> Faculty</label>
+                        <label><input type="radio" name="role" value="student"> Student</label>
+                    </fieldset>
+                    <p id="loginError" class="form-error"></p>
+                    <button class="auth-submit" type="submit">Sign in securely</button>
+                </form>
+                    <p style="text-align:center;margin-top:14px;"><a href="{{ url_for('modules') }}">All features (login required)</a></p>
+                <aside class="demo-credentials">
+                    <b>Demo credentials</b>
+                    <span>Faculty: FAC001 / Fac@123</span>
+                    <span>Faculty: FAC002 / Fac@456</span>
+                    <span>Students: STU001–STU020 / Stu@123</span>
+                </aside>
+            </div>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Quiz Results | CampusMind ECAP{% endblock %}
+{% block content %}
+<main class="pdf-quiz-result">
+    <header><p class="ep-eyebrow">QUIZ RESULTS</p><h1>{{ quiz.title }}</h1></header>
+    <section class="quiz-score-card"><span>Score</span><strong>{{ score }} / {{ total }}</strong></section>
+    {% if quiz.show_explanations %}
+        <section class="quiz-review">
+            {% for item in review %}
+                <article class="{{ 'correct' if item.correct else 'incorrect' }}">
+                    <h2>{{ loop.index }}. {{ item.question }}</h2>
+                    <p><b>Your answer:</b> {{ item.answer or 'No answer' }}</p>
+                    {% if not item.correct %}<p><b>Correct answer:</b> {{ item.correct_answer }}</p>{% endif %}
+                    <p>{{ item.explanation }}</p>
+                </article>
+            {% endfor %}
+        </section>
+    {% endif %}
+    <a class="generate-quiz-button" href="{{ url_for('student_pdf_quiz') }}">Create another quiz</a>
+</main>
+{% endblock %}

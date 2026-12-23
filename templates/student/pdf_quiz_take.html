@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} | CampusMind ECAP{% endblock %}
+{% block content %}
+<main class="pdf-quiz-interface">
+    <form id="pdfQuizTakeForm" method="post" action="{{ url_for('student_pdf_quiz_submit') }}">
+        <header class="quiz-interface-heading">
+            <div><p class="ep-eyebrow">AI PDF QUIZ</p><h1>{{ quiz.title }}</h1></div>
+            <div class="quiz-timer" id="quizTimer" data-limit="{{ quiz.time_limit }}">No Time Limit</div>
+        </header>
+        <div class="quiz-progress"><span id="quizProgressBar" style="width: {{ 100 / quiz.questions|length }}%"></span></div>
+        <div class="quiz-question-counter"><b id="questionCounter">Question 1</b><span>of {{ quiz.questions|length }}</span></div>
+        {% for question in quiz.questions %}
+            {% set question_index = loop.index0 %}
+            <section class="quiz-question" data-index="{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>
+                <h2>{{ question.question }}</h2>
+                {% if question.options %}
+                    <div class="quiz-options">
+                        {% for option in question.options %}
+                            <label><input type="{% if question.type == 'Multiple Select Questions' %}checkbox{% else %}radio{% endif %}" name="answer_{{ question_index }}" value="{{ option }}"><span>{{ option }}</span></label>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <textarea name="answer_{{ question_index }}" rows="4" placeholder="Type your answer"></textarea>
+                {% endif %}
+            </section>
+        {% endfor %}
+        <div class="quiz-navigation" data-navigation="{{ 'true' if quiz.allow_navigation else 'false' }}">
+            <button type="button" id="previousQuestion">Previous</button>
+            <button type="button" id="nextQuestion">Next</button>
+            <button type="submit" id="submitQuiz">Submit Quiz</button>
+        </div>
+    </form>
+</main>
+<script src="{{ url_for('static', filename='js/pdf_quiz_take.js') }}" defer></script>
+{% endblock %}

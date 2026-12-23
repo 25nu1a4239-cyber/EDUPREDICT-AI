@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Learning gaps - {{ student.name }}{% endblock %}
+{% block content %}
+<main class="learning-gaps-page">
+    <header class="page-heading gaps-heading">
+        <div>
+            <p class="eyebrow">Subject and performance analysis</p>
+            <h1>Weak subject analysis</h1>
+            <p>{{ student.name }} · {{ student.grade }}{% if student.section %} · Section {{ student.section }}{% endif %}</p>
+        </div>
+        <a class="primary-button" href="{{ url_for('student_profile', student_id=student.id) }}">Back to profile</a>
+    </header>
+
+    {% if unassigned_count %}
+        <div class="alert alert-warning">
+            {{ unassigned_count }} assessment record(s) are not linked to a subject and could not be included in subject analysis.
+        </div>
+    {% endif %}
+
+    {% if not subject_analysis %}
+        <div class="empty-state gaps-empty">
+            <h2>Subject analysis unavailable</h2>
+            <p>No subject-linked assessment scores are recorded for this student. Add subject-linked assessment records to calculate subject strengths and weaknesses.</p>
+        </div>
+    {% else %}
+        <section class="gaps-summary">
+            <article class="gap-card weak">
+                <span>Weak subjects</span>
+                <strong>{{ weak_subjects|length }}</strong>
+                <small>{{ weak_subjects|map(attribute='name')|join(', ') if weak_subjects else 'None identified' }}</small>
+            </article>
+            <article class="gap-card strong">
+                <span>Strong subjects</span>
+                <strong>{{ strong_subjects|length }}</strong>
+                <small>{{ strong_subjects|map(attribute='name')|join(', ') if strong_subjects else 'None identified' }}</small>
+            </article>
+            <article class="gap-card total">
+                <span>Subjects with data</span>
+                <strong>{{ subject_analysis|length }}</strong>
+                <small>Based on actual assessments</small>
+            </article>
+        </section>
+        <p class="heatmap-note">Classification used for this page: weak below 60%, strong at 75% or above, and developing from 60% to below 75%.</p>
+
+        <section class="gaps-grid">
+            <article class="panel subject-chart-panel">
+                <div class="panel-heading"><div><p class="eyebrow">Recorded scores</p><h2>Subject performance</h2></div></div>
+                <div class="gaps-chart"><canvas id="subjectGapChart"></canvas></div>
+            </article>
+            <article class="panel explanation-panel">
+                <div class="panel-heading"><div><p class="eyebrow">Data explanation</p><h2>Strengths and learning gaps</h2></div></div>
+                {% if explanations %}
+                    <ul class="explanation-list">
+                        {% for explanation in explanations %}<li>{{ explanation }}</li>{% endfor %}
+                    </ul>
+                {% else %}
+                    <p>No strong or weak subject explanation is available. Subjects in the developing range need more assessment data for a clearer determination.</p>
+                {% endif %}
+            </article>
+        </section>
+
+        <section class="panel heatmap-panel">
+            <div class="panel-heading">
+                <div><p class="eyebrow">Subject × assessment</p><h2>Performance heatmap</h2></div>
+                <small>Normalized percentages</small>
+            </div>
+            <div class="heatmap-wrap">
+                <table class="heatmap">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Recorded assessment scores</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subject in subject_analysis %}
+                            <tr>
+                                <th>{{ subject.name }}</th>
+                                <td>
+                                    <div class="heat-cells">
+                                        {% for assessment in subject.assessments %}
+                                            {% set level = 'heat-low' if assessment.score < 60 else ('heat-high' if assessment.score >= 75 else 'heat-mid') %}
+                                            <span class="heat-cell {{ level }}" title="{{ assessment.title }} ({{ assessment.date }}): {{ assessment.score }}%">
+                                                <small>{{ assessment.title }}</small>
+                                                <b>{{ assessment.score }}%</b>
+                                            </span>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="heatmap-note">Heatmap cells use assessment titles and recorded scores only; separate topic metadata is not available.</p>
+        </section>
+    {% endif %}
+
+    <section class="gaps-grid lower-grid">
+        <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">Assessment labels</p><h2>Topic/assessment label analysis</h2></div></div>
+            {% if assessment_labels %}
+                <div class="gaps-chart"><canvas id="topicGapChart"></canvas></div>
+                <p class="data-note">Titles come from existing assessment records. EduPredict does not have separate topic metadata, so these labels are not represented as confirmed curriculum topics.</p>
+            {% else %}
+                <p>No assessment titles/scores are available for label-level analysis.</p>
+            {% endif %}
+        </article>
+        <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">Historical records</p><h2>Progress history</h2></div></div>
+            {% if historical %}
+                <div class="history-table">
+                    <table>
+                        <thead><tr><th>Subject</th><th>Period</th><th>Score</th></tr></thead>
+                        <tbody>
+                            {% for record in historical %}
+                                <tr><td>{{ record.subject }}</td><td>{{ record.period }}</td><td>{{ record.score if record.score is not none else 'Not recorded' }}{% if record.score is not none %}%{% endif %}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>No subject-linked progress records are available.</p>
+            {% endif %}
+        </article>
+    </section>
+</main>
+
+<script id="learning-gaps-data" type="application/json">{{ analysis_data|tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/learning_gaps.js') }}"></script>
+{% endblock %}

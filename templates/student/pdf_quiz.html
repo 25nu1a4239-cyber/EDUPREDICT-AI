@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}AI PDF Quiz Generator | CampusMind ECAP{% endblock %}
+{% block content %}
+<main class="pdf-quiz-page">
+    <header class="pdf-quiz-heading">
+        <p class="ep-eyebrow">AI STUDY LAB</p>
+        <h1>AI PDF Quiz Generator</h1>
+        <p>Upload your study material, customize your quiz and test your knowledge.</p>
+    </header>
+
+    <section class="pdf-upload-zone" id="pdfUploadZone">
+        <input type="file" id="pdfInput" accept="application/pdf,.pdf" hidden>
+        <div class="pdf-upload-empty" id="pdfUploadEmpty">
+            <span class="pdf-upload-icon">PDF</span>
+            <h2>Drag & drop your PDF here</h2>
+            <p>or <button type="button" id="browsePdf">Browse files</button> from your device</p>
+            <small>PDF files only</small>
+        </div>
+        <div class="pdf-uploaded" id="pdfUploaded" hidden>
+            <div class="pdf-preview" id="pdfPreview">PDF</div>
+            <div class="pdf-file-info"><b id="pdfName"></b><span id="pdfSize"></span></div>
+            <div class="pdf-file-actions"><button type="button" id="replacePdf">Replace</button><button type="button" id="removePdf">Remove</button></div>
+        </div>
+    </section>
+
+    <form id="quizConfigForm" class="pdf-quiz-config">
+        <section class="quiz-config-panel">
+            <div class="config-grid">
+                <label>Number of questions
+                    <select name="question_count" id="questionCount" required>
+                        <option value="">Select count</option>
+                        {% for count in [5,10,15,20,25,30] %}<option value="{{ count }}">{{ count }} Questions</option>{% endfor %}
+                        <option value="custom">Custom Number</option>
+                    </select>
+                    <input type="number" id="customCount" min="1" max="100" hidden placeholder="Custom number">
+                </label>
+                <label>Difficulty
+                    <select name="difficulty" required><option value="">Select difficulty</option><option>Easy</option><option>Medium</option><option>Hard</option><option>Mixed</option></select>
+                </label>
+                <label>Quiz time
+                    <select name="time_limit" required>
+                        <option value="">Select time</option><option value="0">No Time Limit</option>
+                        {% for minutes in [5,10,15,20,30,45,60] %}<option value="{{ minutes }}">{{ minutes }} Minutes</option>{% endfor %}
+                    </select>
+                </label>
+            </div>
+        </section>
+
+        <section class="quiz-config-panel">
+            <h2>Question types</h2>
+            <div class="question-type-grid">
+                {% for type in ['Multiple Choice Questions (MCQ)','True or False','Fill in the Blanks','Very Short Answer','Short Answer','Multiple Select Questions'] %}
+                    <label class="option-card"><input type="checkbox" name="question_types" value="{{ type }}"><span>{{ type }}</span></label>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="quiz-config-panel">
+            <h2>PDF content selection</h2>
+            <div class="content-selection-tabs">
+                <label><input type="radio" name="content_selection" value="Entire PDF" checked> Entire PDF</label>
+                <label><input type="radio" name="content_selection" value="Specific Chapters"> Specific Chapters</label>
+                <label><input type="radio" name="content_selection" value="Specific Topics"> Specific Topics</label>
+            </div>
+            <div id="contentItems" class="content-items" hidden></div>
+        </section>
+
+        <section class="quiz-config-panel">
+            <h2>Additional settings</h2>
+            <div class="toggle-grid">
+                <label><span>Shuffle Questions</span><input type="checkbox" name="shuffle_questions" checked></label>
+                <label><span>Shuffle Answer Options</span><input type="checkbox" name="shuffle_options" checked></label>
+                <label><span>Show Explanations After Submission</span><input type="checkbox" name="show_explanations" checked></label>
+                <label><span>Allow Question Navigation</span><input type="checkbox" name="allow_navigation" checked></label>
+            </div>
+        </section>
+        <p id="quizConfigError" class="quiz-config-error" hidden></p>
+        <button class="generate-quiz-button" type="submit">✨ Generate AI Quiz</button>
+    </form>
+</main>
+<script src="{{ url_for('static', filename='js/pdf_quiz.js') }}"></script>
+{% endblock %}

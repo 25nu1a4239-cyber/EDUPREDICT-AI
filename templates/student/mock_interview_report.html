@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Interview report{% endblock %}
+{% block content %}
+<main class="interview-report">
+    <header class="report-heading"><div><p class="ep-eyebrow">Performance report</p><h1>{{ interview.target_role }} interview</h1><p>{{ interview.interview_type }} · {{ interview.difficulty }} · {{ interview.mode }}</p></div><div class="overall-score"><b>{{ interview.overall_score or 0 }}</b><span>/100</span></div></header>
+    <section class="report-grid">
+        <article class="panel"><h2>Category scores</h2>{% for category,value in category_scores.items() %}<div class="report-category"><span>{{ category|replace('_',' ')|title }}</span><b>{{ value }}%</b><div><i style="width:{{ value }}%"></i></div></div>{% endfor %}</article>
+        <article class="panel"><h2>Strong & weak areas</h2><h3>Strong areas</h3><ul>{% for area in report.strong_areas or [] %}<li>{{ area }}</li>{% else %}<li>No strong areas identified.</li>{% endfor %}</ul><h3>Weak areas</h3><ul>{% for area in report.weak_areas or [] %}<li>{{ area }}</li>{% else %}<li>No weak areas identified.</li>{% endfor %}</ul></article>
+    </section>
+    <section class="panel"><h2>Detailed feedback</h2><p>{{ report.feedback }}</p><h3>Recommendations</h3><ul>{% for item in report.recommendations or [] %}<li>{{ item }}</li>{% endfor %}</ul><h3>Suggested topics</h3><div class="skill-chips">{% for topic in report.suggested_topics or [] %}<span>{{ topic }}</span>{% endfor %}</div></section>
+    <section class="panel"><h2>Answered questions</h2>{% for response in responses %}<div class="response-row"><b>{{ loop.index }}. {{ response.question }}</b><p><strong>Answer:</strong> {{ response.answer or 'No answer' }}</p><small>Score: {{ response.score or 0 }}% · {{ response.feedback or 'No feedback' }}</small></div>{% endfor %}</section>
+    <a class="primary-button" href="{{ url_for('student_mock_interview') }}">Start another interview</a>
+</main>
+{% endblock %}

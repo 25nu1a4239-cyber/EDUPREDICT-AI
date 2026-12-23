@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}AI Question Paper Generator{% endblock %}
+{% block content %}
+<main class="question-paper-page">
+    <header class="question-paper-heading">
+        <div><p class="ep-eyebrow">Faculty workspace</p><h1>AI Question Paper Generator</h1><p>Create an original, balanced question paper using subject, syllabus and examination settings.</p></div>
+        <div class="question-paper-tabs"><a href="#question-bank">Question Bank</a><a href="#paper-history">Paper History</a></div>
+    </header>
+
+    <div class="question-paper-layout">
+        <section class="panel paper-config">
+            <h2>Paper Configuration</h2>
+            <form id="questionPaperForm">
+                <h3>Subject details</h3>
+                <label>Subject<select id="questionSubject" name="subject_id"><option value="">Custom subject</option>{% for subject in subjects %}<option value="{{ subject.id }}" data-name="{{ subject.name }}" data-code="{{ subject.code }}">{{ subject.name }} · {{ subject.code }}</option>{% endfor %}</select></label>
+                <label>Subject name<input id="subjectName" name="subject_name" required></label>
+                <label>Course code<input id="courseCode" name="course_code"></label>
+                <fieldset class="unit-checks"><legend>Units</legend>{% for unit in range(1,6) %}<label><input type="checkbox" name="units" value="Unit {{ unit }}"> Unit {{ unit }}</label>{% endfor %}</fieldset>
+                <label>Topics<textarea name="topics" rows="3" placeholder="Enter specific topics"></textarea></label>
+
+                <h3>Examination settings</h3>
+                <label>Exam type<select name="exam_type"><option>Mid Exam</option><option>Internal Exam</option><option>Semester Exam</option><option>Unit Test</option><option>Model Exam</option><option>Practice Test</option></select></label>
+                <label>Duration<select name="duration"><option>30 minutes</option><option>1 hour</option><option>2 hours</option><option>3 hours</option></select></label>
+                <label>Total marks<select id="totalMarksSelect" name="total_marks"><option>20</option><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>100</option></select></label>
+                <label>Custom marks<input type="number" name="custom_marks" min="1" placeholder="Optional"></label>
+                <label>Questions<input type="number" name="question_count" min="1" value="10" required></label>
+                <label>Difficulty<select name="difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option><option>Mixed</option></select></label>
+                <label>Bloom's taxonomy level<select name="bloom_level"><option>Remember</option><option>Understand</option><option>Apply</option><option>Analyze</option><option>Evaluate</option><option>Create</option><option selected>Mixed Levels</option></select></label>
+
+                <fieldset class="question-type-checks"><legend>Question types</legend>{% for type in ['MCQ','Very Short Answer','Short Answer','Long Answer','Essay','Numerical Problems','Case-Based Questions'] %}<label><input type="checkbox" name="question_types" value="{{ type }}"> {{ type }}</label>{% endfor %}</fieldset>
+
+                <h3>Marks distribution</h3>
+                <p class="rubric-warning" id="distributionWarning">Criteria weights must match total marks.</p>
+                <div id="distributionRows">
+                    <div class="distribution-row"><input name="section_name" value="Section A"><input type="number" name="section_count" value="5" min="1"><input type="number" name="section_marks" value="2" min="1"><button type="button" class="remove-distribution">Remove</button></div>
+                    <div class="distribution-row"><input name="section_name" value="Section B"><input type="number" name="section_count" value="2" min="1"><input type="number" name="section_marks" value="5" min="1"><button type="button" class="remove-distribution">Remove</button></div>
+                </div>
+                <button type="button" id="addDistribution">Add Section</button>
+                <p id="distributionTotal">Calculated total: 20</p>
+
+                <label>Additional instructions<textarea name="instructions" rows="4">Answer all questions where applicable. Draw diagrams wherever necessary.</textarea></label>
+                <button type="submit" class="generate-paper">Generate Question Paper</button>
+                <p id="paperGenerateStatus" class="data-note"></p>
+            </form>
+        </section>
+
+        <section class="paper-preview-column">
+            <div class="panel paper-preview">
+                <h2>Question Paper Preview</h2>
+                <button type="button" id="togglePreviewMode" class="preview-mode-toggle" aria-pressed="false">Use light paper preview</button>
+                <div id="paperPreviewEmpty" class="paper-empty"><h3>Your paper will appear here</h3><p>No generated questions yet.</p></div>
+                <div id="paperPreviewContent" hidden></div>
+            </div>
+            <div class="analysis-grid">
+                <article class="panel"><h3>Quality Analysis</h3><div id="qualityAnalysis">Waiting for paper</div></article>
+                <article class="panel"><h3>AI Generation Summary</h3><div id="generationSummary">Waiting for paper</div></article>
+                <article class="panel"><h3>Balance Analyzer</h3><div id="balanceAnalysis">Waiting for paper</div></article>
+            </div>
+            <div class="paper-actions" id="paperActions" hidden>
+                <button type="button" id="regeneratePaper">Regenerate Paper</button>
+                <button type="button" id="editQuestions">Edit Questions</button>
+                <button type="button" id="generateAnswerKey">Generate Answer Key</button>
+                {% if papers %}<a id="downloadPdf" href="{{ url_for('faculty_question_paper_pdf', paper_id=papers[0].id) }}">Download PDF</a>{% else %}<button type="button" id="downloadPdf">Download PDF</button>{% endif %}
+                {% if papers %}<a id="downloadDocx" href="{{ url_for('faculty_question_paper_docx', paper_id=papers[0].id) }}">Download DOCX</a>{% else %}<button type="button" id="downloadDocx">Download DOCX</button>{% endif %}
+                <button type="button" id="printPaper">Print</button>
+                <button type="button" id="savePaper">Save Paper</button>
+            </div>
+        </section>
+    </div>
+
+    <section class="question-bank" id="question-bank">
+        <form method="post" action="{{ url_for('faculty_question_bank_add') }}" class="question-bank-add">
+            <h2>Add Question</h2>
+            <label>Subject<select name="subject_id"><option value="">All subjects</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select></label>
+            <label>Unit<input name="unit"></label>
+            <label>Difficulty<select name="difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label>
+            <label>Question type<select name="question_type"><option>MCQ</option><option>Very Short Answer</option><option>Short Answer</option><option>Long Answer</option><option>Essay</option><option>Numerical Problems</option><option>Case-Based Questions</option></select></label>
+            <label>Bloom level<select name="bloom_level"><option>Remember</option><option>Understand</option><option>Apply</option><option>Analyze</option><option>Evaluate</option><option>Create</option></select></label>
+            <label>Question<textarea name="question_text" required></textarea></label>
+            <label>Answer<textarea name="answer_text"></textarea></label>
+            <label>Marks<input type="number" name="marks" value="1" min="1"></label>
+            <button type="submit">Save Question</button>
+        </form>
+        <header><div><p class="ep-eyebrow">Question bank</p><h2>Saved Questions</h2></div></header>
+        <div class="question-bank-list">
+            {% for item in bank %}
+                <article><span>{{ item.question_type }}</span><b>{{ item.question_text }}</b><small>{{ item.difficulty }} · Unit {{ item.unit or 'N/A' }} · {{ item.marks or 0 }} marks</small><form method="post" action="{{ url_for('faculty_question_bank_delete', item_id=item.id) }}"><button type="submit">Delete</button></form></article>
+            {% else %}
+                <p>No saved questions yet.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="paper-history" id="paper-history">
+        <header><div><p class="ep-eyebrow">Paper history</p><h2>Previously generated papers</h2></div></header>
+        {% for paper in papers %}
+            <article><b>{{ paper.subject_name }}</b><small>{{ paper.exam_type }} · {{ paper.total_marks }} marks · {{ paper.created_at.strftime('%Y-%m-%d') }}</small><a href="{{ url_for('faculty_question_paper_view', paper_id=paper.id) }}">View</a><form method="post" action="{{ url_for('faculty_question_paper_delete', paper_id=paper.id) }}"><button type="submit">Delete</button></form></article>
+        {% else %}
+            <p>No saved papers yet.</p>
+        {% endfor %}
+    </section>
+</main>
+<script src="{{ url_for('static', filename='js/question_papers.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Student weakness learning analysis{% endblock %}
+{% block content %}
+<main class="advanced-learning-page">
+    <header class="advanced-heading"><p class="eyebrow">Faculty review</p><h1>Student weakness learning analysis</h1></header>
+    <form method="get" class="student-select"><label>Student<select name="student_id" onchange="this.form.submit()">{% for student in students %}<option value="{{ student.id }}" {% if selected and selected.id==student.id %}selected{% endif %}>{{ student.name }} · {{ student.student_number }}</option>{% endfor %}</select></label></form>
+    {% if selected %}
+        <h2>{{ selected.name }}</h2>
+        <div class="subject-analysis-grid">
+            {% for item in analysis %}
+                <article class="subject-analysis-card priority-{{ item.priority|lower }}">
+                    <div class="subject-card-top"><div><h3>{{ item.subject.name }}</h3><small>{{ item.code }} · {{ item.assessment_count }} assessments</small></div><span class="priority-badge">{{ item.priority }}</span></div>
+                    <strong>{{ item.overall if item.overall is not none else 'N/A' }}{% if item.overall is not none %}%{% endif %}</strong>
+                    <p>Trend: {{ item.trend }}{% if item.change is not none %} ({{ item.change }} points){% endif %}</p>
+                    <p>{{ item.explanation }}</p>
+                    <form method="post" action="{{ url_for('assign_weakness_intervention') }}" class="assign-learning">
+                        <input type="hidden" name="student_id" value="{{ selected.id }}">
+                        <input type="hidden" name="subject_id" value="{{ item.subject.id }}">
+                        <label>Priority<select name="priority"><option>low</option><option selected>medium</option><option>high</option></select></label>
+                        <label>Faculty note<textarea name="description"></textarea></label>
+                        <button type="submit">Assign intervention</button>
+                    </form>
+                </article>
+            {% else %}<p>No subject evidence available.</p>{% endfor %}
+        </div>
+    {% endif %}
+</main>
+{% endblock %}

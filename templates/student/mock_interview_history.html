@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Interview history{% endblock %}
+{% block content %}
+<main class="interview-history">
+    <header><p class="ep-eyebrow">Your interviews</p><h1>Interview history</h1></header>
+    <section class="panel">
+        {% for interview in interviews %}
+            {% if interview.status == 'completed' %}
+                <a class="history-row" href="{{ url_for('student_mock_interview_report', interview_id=interview.id) }}"><div><b>{{ interview.target_role }}</b><small>{{ interview.interview_type }} · {{ interview.difficulty }}</small></div><strong>{{ interview.overall_score or 0 }}/100</strong></a>
+            {% else %}
+                <a class="history-row" href="{{ url_for('student_mock_interview_live', interview_id=interview.id) }}"><div><b>{{ interview.target_role }}</b><small>In progress</small></div><strong>Continue</strong></a>
+            {% endif %}
+        {% else %}
+            <p>No interviews recorded.</p>
+        {% endfor %}
+    </section>
+</main>
+{% endblock %}

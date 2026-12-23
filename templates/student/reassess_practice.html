@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Practice reassessment | EduPredict AI{% endblock %}
+{% block content %}
+<main class="advanced-learning-page">
+    <header class="advanced-heading"><p class="eyebrow">Reassess module</p><h1>Practice reassessment</h1><p>Practice scores are separate from official faculty assessment marks.</p></header>
+    <form method="get" class="student-select">
+        <label>Subject<select name="subject_id" onchange="this.form.submit()">{% for subject in subject_options %}<option value="{{ subject.id }}" {% if selected and selected.id == subject.id %}selected{% endif %}>{{ subject.name }}</option>{% endfor %}</select></label>
+    </form>
+    {% if previous is not none %}<p>Previous subject evidence used for comparison: <b>{{ previous }}%</b></p>{% else %}<p>No previous subject evidence available for comparison.</p>{% endif %}
+    {% if selected and questions %}
+        <form method="post" action="{{ url_for('reassess_practice') }}" class="practice-form practice-bank">
+            <input type="hidden" name="subject_id" value="{{ selected.id }}">
+            {% for question in questions %}
+                <fieldset class="practice-question">
+                    <legend>{{ loop.index }}. {{ question.type }}</legend>
+                    <p>{{ question.prompt }}</p>
+                    {% if question.options %}
+                        {% for option in question.options %}
+                            <label class="practice-option"><input type="radio" name="answer_{{ question.id }}" value="{{ option }}" required> {{ option }}</label>
+                        {% endfor %}
+                    {% else %}
+                        <input name="answer_{{ question.id }}" required>
+                    {% endif %}
+                    <small>{{ question.explanation }}</small>
+                </fieldset>
+            {% endfor %}
+            <button type="submit">Submit reassessment</button>
+        </form>
+    {% else %}<div class="panel">No reassessment questions are available.</div>{% endif %}
+</main>
+{% endblock %}

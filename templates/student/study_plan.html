@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Personalized Study Planner | EduPredict AI{% endblock %}
+{% block content %}
+<main class="study-plan-page">
+    <header class="study-plan-heading">
+        <div>
+            <p class="ep-eyebrow">Personalized Study Planner</p>
+            <h1>A week with a little more shape.</h1>
+            <p>Subject-specific recommendations based on recorded marks, attendance, pending assignments and your career goal.</p>
+        </div>
+        <form method="post">
+            <button class="primary-button" type="submit">Generate My 7-Day Plan</button>
+        </form>
+    </header>
+
+    <section class="plan-summary">
+        <div><span>Student</span><b>{{ student.name }}</b><small>{{ student.department or 'Department unavailable' }}</small></div>
+        <div><span>7-day progress</span><b>{{ progress }}%</b><progress max="100" value="{{ progress }}"></progress></div>
+        <div><span>Recommended study time</span><b>{{ total_minutes }} min</b></div>
+        <div><span>Career goal</span><b>{{ student.career_goal or 'Not recorded' }}</b></div>
+    </section>
+
+    <section class="priority-section">
+        <h2>Subject priority indicators</h2>
+        <div class="priority-list">
+            {% for item in subject_scores %}
+                <div>
+                    <b>{{ item.subject.name }}</b>
+                    <span>Score {{ item.score|round(1) }} · {{ item.pending }} pending</span>
+                    <div class="priority-bar"><i style="width: {{ 100 if item.score > 100 else item.score }}%"></i></div>
+                </div>
+            {% else %}
+                <p>No current subject records available.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if tasks %}
+        <section class="study-days">
+            {% for task in tasks %}
+                <article class="study-day priority-{{ task.priority|lower }} {{ 'completed' if task.completed else '' }}">
+                    <header>
+                        <div><span>{{ task.day_label }}</span><h2>{{ task.subject.name }}</h2></div>
+                        <b class="priority-badge">{{ task.priority }}</b>
+                    </header>
+                    <h3>{{ task.topic }}</h3>
+                    <p>{{ task.reason }}</p>
+                    <dl>
+                        <dt>Duration</dt><dd>{{ task.duration_minutes }} minutes</dd>
+                    </dl>
+                    {% if task.completed %}
+                        <span class="completed-label">Completed{% if task.completed_at %} · {{ task.completed_at.strftime('%Y-%m-%d') }}{% endif %}</span>
+                    {% else %}
+                        <form method="post" action="{{ url_for('complete_study_plan_task', task_id=task.id) }}">
+                            <button type="submit">Mark as Completed</button>
+                        </form>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </section>
+    {% else %}
+        <section class="empty-plan">
+            <h2>No study plan generated yet</h2>
+            <p>Select “Generate My 7-Day Plan” to create a plan from your stored academic records.</p>
+        </section>
+    {% endif %}
+</main>
+{% endblock %}

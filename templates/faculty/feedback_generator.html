@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}AI Student Feedback Generator{% endblock %}
+{% block content %}
+<main class="feedback-generator-page">
+    <header class="feedback-generator-heading">
+        <div>
+            <p class="ep-eyebrow">Faculty workspace</p>
+            <h1>AI Student Feedback Generator</h1>
+            <p>Generate personalized, data-informed academic feedback in seconds.</p>
+        </div>
+        <a class="secondary-button" href="{{ url_for('faculty_feedback_history') }}">Feedback History</a>
+    </header>
+
+    {% if not llm_configured %}
+        <div class="alert alert-warning">No external AI API is configured. The system uses a transparent Python template fallback.</div>
+    {% endif %}
+
+    <section class="feedback-generator-grid">
+        <article class="panel student-picker">
+            <div class="panel-heading"><div><p class="ep-eyebrow">Student selection</p><h2>Select students</h2></div></div>
+            <form method="post" id="bulkFeedbackForm">
+                <label class="feedback-search">Search
+                    <input id="studentSearch" type="search" placeholder="Name or roll number">
+                </label>
+                <label class="select-all"><input type="checkbox" name="select_all" id="selectAll"> Select entire class</label>
+                <div class="student-choice-list" id="studentChoiceList">
+                    {% for student in students %}
+                        <label class="student-choice" data-search="{{ student.name|lower }} {{ student.student_number|lower }}">
+                            <input type="checkbox" name="student_ids" value="{{ student.id }}">
+                            <span class="student-avatar">{{ student.name[:1]|upper }}</span>
+                            <span><b>{{ student.name }}</b><small>{{ student.student_number }} · {{ student.department or 'Department unavailable' }}</small></span>
+                        </label>
+                    {% else %}
+                        <p>No active students available.</p>
+                    {% endfor %}
+                </div>
+                <div class="student-academic-summary" id="studentAcademicSummary" hidden>
+                    <h3>Selected student academic summary</h3>
+                    <div class="academic-card-grid">
+                        <article><span>Attendance</span><b data-summary="attendance">Data unavailable</b></article>
+                        <article><span>Average marks</span><b data-summary="average_marks">Data unavailable</b></article>
+                        <article><span>Assignment completion</span><b data-summary="assignment_completion">Data unavailable</b></article>
+                        <article><span>Performance trend</span><b data-summary="trend">Data unavailable</b></article>
+                        <article><span>Strongest subject</span><b data-summary="strongest">Data unavailable</b></article>
+                        <article><span>Area needing attention</span><b data-summary="attention">Data unavailable</b></article>
+                    </div>
+                </div>
+
+                <div class="feedback-settings">
+                    <h3>Feedback settings</h3>
+                    <label>Type
+                        <select name="feedback_type">
+                            <option>General Academic Feedback</option>
+                            <option>Subject-wise Feedback</option>
+                            <option>Attendance Feedback</option>
+                            <option>Assignment Feedback</option>
+                            <option>Performance Improvement Feedback</option>
+                            <option>Semester Performance Feedback</option>
+                        </select>
+                    </label>
+                    <label>Tone
+                        <select name="tone"><option>Professional</option><option>Encouraging</option><option>Friendly</option><option>Formal</option></select>
+                    </label>
+                    <label>Length
+                        <select name="length"><option>Short</option><option selected>Medium</option><option>Detailed</option></select>
+                    </label>
+                    <label>Subject
+                        <select name="subject_id"><option value="">All Subjects</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select>
+                    </label>
+                </div>
+                <div class="generation-progress" id="generationProgress" hidden>
+                    <span>Generating feedback...</span><progress max="100" value="15"></progress>
+                </div>
+                <button class="primary-button generate-button" type="submit">✦ Generate Feedback</button>
+            </form>
+        </article>
+
+        <article class="panel feedback-preview">
+            <div class="panel-heading"><div><p class="ep-eyebrow">Generated output</p><h2>Feedback preview</h2></div></div>
+            {% if generated_records %}
+                {% for record in generated_records %}
+                    <section class="generated-feedback-card">
+                        <header><div><b>{{ record.student.name }}</b><small>{{ record.student.student_number }} · {{ record.student.department or 'Department unavailable' }} · Semester {{ record.student.semester or 'N/A' }}</small></div><span>{{ record.status|title }}</span></header>
+                        <pre>{{ record.content }}</pre>
+                        <div class="feedback-actions">
+                            <a href="{{ url_for('review_feedback', record_id=record.id) }}">Review & approve</a>
+                        </div>
+                    </section>
+                {% endfor %}
+            {% else %}
+                <div class="feedback-empty"><span>✦</span><h3>Ready to generate</h3><p>Select students and feedback settings, then generate personalized drafts.</p></div>
+            {% endif %}
+        </article>
+    </section>
+</main>
+<script src="{{ url_for('static', filename='js/feedback_generator.js') }}"></script>
+{% endblock %}

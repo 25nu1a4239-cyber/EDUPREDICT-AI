@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Mock Interview | EduPredict AI{% endblock %}
+{% block content %}
+<main class="interview-page">
+    <header class="interview-heading">
+        <div><p class="ep-eyebrow">AI interview practice</p><h1>Mock Interview</h1><p>Configure a text-based interview for your target role.</p></div>
+        <a class="secondary-button" href="{{ url_for('student_mock_interview_history') }}">Interview history</a>
+    </header>
+    <div class="interview-layout">
+        <section class="panel interview-config">
+            <h2>Interview setup</h2>
+            <form method="post">
+                <label>Target role<select name="target_role" required><option>Software Developer</option><option>Data Analyst</option><option>AI/ML Engineer</option><option>Web Developer</option><option>Database Engineer</option></select></label>
+                <label>Interview type<select name="interview_type"><option>Technical</option><option>Behavioral</option><option>System Design</option><option>HR</option><option>Coding</option></select></label>
+                <label>Difficulty<select name="difficulty"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
+                <label>Number of questions<select name="question_count"><option>5</option><option>10</option><option>15</option><option>20</option></select></label>
+                <label>Interview mode<select name="mode"><option>Practice</option><option>Assessment</option></select></label>
+                <label>Duration<select name="duration"><option>10</option><option>15</option><option>20</option><option>30</option></select></label>
+                <label>Programming language<select name="language"><option>Python</option><option>Java</option><option>C</option><option>C++</option><option>SQL</option></select></label>
+                <label class="check-label"><input type="checkbox" name="adaptive"> AI adaptive question selection</label>
+                <button class="primary-button" type="submit">Start Interview</button>
+            </form>
+        </section>
+        <aside class="panel interview-profile">
+            <h2>Profile context</h2>
+            <div class="profile-avatar">{{ student.name[:1]|upper }}</div>
+            <h3>{{ student.name }}</h3>
+            <p>{{ student.department or 'Department unavailable' }} · Year {{ student.year or 'N/A' }} · Semester {{ student.semester or 'N/A' }}</p>
+            <p><b>Career goal:</b> {{ student.career_goal or 'Not recorded' }}</p>
+            <h3>Technical subjects</h3>
+            <div class="skill-chips">{% for mark in student.marks[:8] %}<span>{{ mark.subject.name if mark.subject else 'Subject' }}</span>{% else %}<span>No subject records</span>{% endfor %}</div>
+            <p class="data-note">Profile context uses available EduPredict student, subject and career data. No project/resume data is invented.</p>
+        </aside>
+    </div>
+    {% if recent %}
+        <section class="panel recent-interviews"><h2>Recent interviews</h2>{% for interview in recent %}<a href="{{ url_for('student_mock_interview_report', interview_id=interview.id) }}">{{ interview.target_role }} · {{ interview.status|title }} · {{ interview.started_at.strftime('%Y-%m-%d') }}</a>{% endfor %}</section>
+    {% endif %}
+</main>
+{% endblock %}

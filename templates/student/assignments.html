@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}My Assignments | CampusMind ECAP{% endblock %}
+{% block content %}
+<main class="student-assignment-page">
+    <header class="assignment-heading">
+        <p class="ep-eyebrow">STUDENT / COURSEWORK</p>
+        <h1>My Assignments</h1>
+        <p>Submit your work and view faculty-reviewed evaluations.</p>
+    </header>
+
+    <section class="assignment-toolbar" aria-label="Assignment filters">
+        <div class="assignment-status-tabs">
+            <button type="button" class="active" data-status-filter="all">All</button>
+            <button type="button" data-status-filter="pending">Pending</button>
+            <button type="button" data-status-filter="submitted">Submitted</button>
+            <button type="button" data-status-filter="evaluated">Evaluated</button>
+            <button type="button" data-status-filter="overdue">Overdue</button>
+        </div>
+        <div class="assignment-search-tools">
+            <label>
+                <span class="sr-only">Search assignments</span>
+                <input id="assignmentSearch" type="search" placeholder="Search assignments">
+            </label>
+            <label>
+                <span class="sr-only">Filter by subject</span>
+                <select id="assignmentSubject">
+                    <option value="">All subjects</option>
+                    {% set subjects_seen = [] %}
+                    {% for assignment in assignments %}
+                        {% if assignment.subject and assignment.subject.name not in subjects_seen %}
+                            {% set _ = subjects_seen.append(assignment.subject.name) %}
+                            <option value="{{ assignment.subject.name }}">{{ assignment.subject.name }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </label>
+        </div>
+    </section>
+
+    {% if selected_assignment %}
+        {% set submission = submission_map.get(selected_assignment.id) %}
+        {% set evaluation = evaluation_map.get(selected_assignment.id) %}
+        {% set faculty = faculty_map.get(selected_assignment.id) %}
+        <section class="assignment-detail" id="assignment-detail">
+            <div class="assignment-detail-heading">
+                <div>
+                    <p class="ep-eyebrow">{{ selected_assignment.subject.code if selected_assignment.subject else 'SUBJECT' }} · {{ selected_assignment.section }}</p>
+                    <h2>{{ selected_assignment.title }}</h2>
+                </div>
+                <a class="secondary-button" href="{{ url_for('student_assignments') }}">Back to assignments</a>
+            </div>
+            <dl class="assignment-detail-meta">
+                <div><dt>Subject</dt><dd>{{ selected_assignment.subject.name if selected_assignment.subject else 'Unavailable' }}</dd></div>
+                <div><dt>Faculty</dt><dd>{% if faculty and faculty.name is defined %}{{ faculty.name }}{% elif faculty and faculty.username is defined %}{{ faculty.username }}{% else %}Unavailable{% endif %}</dd></div>
+                <div><dt>Maximum marks</dt><dd>{{ selected_assignment.max_marks }}</dd></div>
+                <div><dt>Deadline</dt><dd>{{ selected_assignment.deadline.strftime('%d %b %Y') if selected_assignment.deadline else 'Not set' }} · 11:59 PM</dd></div>
+            </dl>
+            <div class="assignment-detail-grid">
+                <div>
+                    <h3>Description</h3>
+                    <p>{{ selected_assignment.description or 'No description provided.' }}</p>
+                    <h3>Questions and instructions</h3>
+                    <ol>{% for question in question_map.get(selected_assignment.id, []) %}<li>{{ question }}</li>{% else %}<li>No questions recorded.</li>{% endfor %}</ol>
+                    <p>{{ selected_assignment.instructions or 'No additional instructions.' }}</p>
+                    <h3>Faculty attachments</h3>
+                    {% if selected_assignment.attachment_name %}
+                        <a href="{{ url_for('download_assignment_attachment', assignment_id=selected_assignment.id) }}">{{ selected_assignment.attachment_name }}</a>
+                    {% else %}
+                        <p class="muted">No faculty attachment provided.</p>
+                    {% endif %}
+                </div>
+                <aside>
+                    <h3>Submission</h3>
+                    {% if submission %}
+                        <div class="submission-summary">
+                            <p><b>Submitted:</b> {{ submission.submitted_at.strftime('%d %b %Y · %I:%M %p') if submission.submitted_at else 'Unavailable' }}</p>
+                            {% if submission.file_name %}<p><a href="{{ url_for('download_assignment_submission', submission_id=submission.id) }}">{{ submission.file_name }}</a></p>{% endif %}
+                            <p><b>Status:</b> {{ status_map.get(selected_assignment.id) }}</p>
+                            {% if submission.comments %}<p><b>Comments:</b> {{ submission.comments }}</p>{% endif %}
+                        </div>
+                    {% endif %}
+                    {% if not submission or (submission.status or '')|lower == 'resubmission_required' %}
+                        <form method="post" action="{{ url_for('student_assignment_submit', assignment_id=selected_assignment.id) }}" enctype="multipart/form-data" class="student-submit-form">
+                            <label>Submission text<textarea name="submission_text" rows="5">{{ submission.submission_text if submission else '' }}</textarea></label>
+                            <label>Optional comments<textarea name="comments" rows="3">{{ submission.comments if submission else '' }}</textarea></label>
+                            <label>Upload assignment file<input type="file" name="submission_file" accept=".txt,.pdf,.docx"></label>
+                            <button type="submit">{{ 'Resubmit Assignment' if submission else 'Submit Assignment' }}</button>
+                        </form>
+                    {% else %}
+                        <p class="muted">This submission is locked. Resubmission is available only when requested by faculty.</p>
+                    {% endif %}
+                </aside>
+            </div>
+            {% if evaluation %}
+                <section class="assignment-evaluation">
+                    <div class="evaluation-heading">
+                        <h3>Evaluation results</h3>
+                        {% if evaluation.status == 'published' %}<span class="status-badge faculty-reviewed">FACULTY REVIEWED</span>{% else %}<span class="status-badge ai-evaluated">AI EVALUATED</span>{% endif %}
+                    </div>
+                    {% if evaluation.status == 'published' %}
+                        <p><b>Faculty marks:</b> {{ evaluation.faculty_marks if evaluation.faculty_marks is not none else 'Pending' }} / {{ selected_assignment.max_marks }}</p>
+                        <p><b>Faculty remarks:</b> {{ evaluation.faculty_remarks or 'No remarks provided.' }}</p>
+                    {% else %}
+                        <p class="muted">AI evaluation is awaiting faculty review.</p>
+                    {% endif %}
+                    <h4>AI feedback</h4>
+                    <p>{{ evaluation.personalized_remarks or 'No AI feedback available.' }}</p>
+                    <div class="evaluation-columns">
+                        <div><b>Strengths</b><p>{{ evaluation.strengths or 'Not available.' }}</p></div>
+                        <div><b>Areas for improvement</b><p>{{ evaluation.improvement_suggestions or 'Not available.' }}</p></div>
+                    </div>
+                </section>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    <section class="assignment-list" aria-label="Assignments">
+        {% for assignment in assignments %}
+            {% set submission = submission_map.get(assignment.id) %}
+            {% set status = status_map.get(assignment.id) %}
+            {% set status_key = 'evaluated' if status in ['AI EVALUATED', 'FACULTY REVIEWED'] else status|lower|replace(' ', '-') %}
+            <article class="assignment-row" data-status="{{ status_key }}" data-subject="{{ assignment.subject.name if assignment.subject else '' }}" data-search="{{ (assignment.title ~ ' ' ~ (assignment.subject.name if assignment.subject else '') ~ ' ' ~ (assignment.subject.code if assignment.subject else ''))|lower }}">
+                <div class="assignment-row-main">
+                    <div class="assignment-row-meta">
+                        <span>{{ assignment.subject.code if assignment.subject else 'SUBJECT' }}</span>
+                        <span>Section {{ assignment.section }}</span>
+                        <span>Due {{ assignment.deadline.strftime('%d %b %Y') if assignment.deadline else 'Not set' }}</span>
+                        <span>11:59 PM</span>
+                    </div>
+                    <h2>{{ assignment.title }}</h2>
+                    <p>{{ assignment.assignment_type or 'Theory' }} <i></i> Maximum {{ assignment.max_marks }} marks</p>
+                </div>
+                <div class="assignment-row-actions">
+                    <span class="status-badge {{ status|lower|replace(' ', '-') }}">{{ status }}</span>
+                    <a class="open-assignment" href="{{ url_for('student_assignments', assignment=assignment.id) }}#assignment-detail">Open</a>
+                </div>
+            </article>
+        {% else %}
+            <div class="empty-state">No assignments are available for your department, academic year, semester, section and assigned subjects.</div>
+        {% endfor %}
+    </section>
+</main>
+<script src="{{ url_for('static', filename='js/student_assignments.js') }}"></script>
+{% endblock %}

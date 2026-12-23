@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Practice | EduPredict AI{% endblock %}
+{% block content %}
+<main class="advanced-learning-page">
+    <header class="advanced-heading">
+        <p class="eyebrow">Practice module</p>
+        <h1>Subject practice</h1>
+        <p>Fixed-answer questions are scored automatically; this practice score is separate from official academic marks.</p>
+    </header>
+    <form method="get" class="student-select">
+        <label>Subject
+            <select name="subject_id" onchange="this.form.submit()">
+                {% for option in subject_options %}
+                    <option value="{{ option.subject.id }}" {% if selected and selected.id == option.subject.id %}selected{% endif %}>{{ option.subject.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </form>
+    {% if selected and questions %}
+        <form method="post" action="{{ url_for('submit_advanced_practice') }}" class="practice-form practice-bank">
+            <input type="hidden" name="subject_id" value="{{ selected.id }}">
+            {% for question in questions %}
+                <fieldset class="practice-question">
+                    <legend>{{ loop.index }}. {{ question.type }}</legend>
+                    <p>{{ question.prompt }}</p>
+                    {% if question.options %}
+                        {% for option in question.options %}
+                            <label class="practice-option"><input type="radio" name="answer_{{ question.id }}" value="{{ option }}" required> {{ option }}</label>
+                        {% endfor %}
+                    {% else %}
+                        <input name="answer_{{ question.id }}" required placeholder="Your answer">
+                    {% endif %}
+                    <small>Explanation shown after submission: {{ question.explanation }}</small>
+                </fieldset>
+            {% endfor %}
+            <button type="submit">Submit practice</button>
+        </form>
+    {% else %}
+        <div class="panel">No practice questions are available for this subject.</div>
+    {% endif %}
+</main>
+{% endblock %}

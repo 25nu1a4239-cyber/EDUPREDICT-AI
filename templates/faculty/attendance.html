@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Attendance management{% endblock %}
+{% block content %}
+<main class="attendance-page">
+    <header class="attendance-heading"><div><p class="eyebrow">Faculty attendance</p><h1>Attendance management</h1></div></header>
+    {% if warning %}<div class="alert alert-warning">Selected student attendance is {{ percentage }}%, below the {{ threshold|round(0)|int }}% warning threshold.</div>{% endif %}
+    <form method="get" class="attendance-filter"><label>Student<select name="student_id" onchange="this.form.submit()">{% for student in students %}<option value="{{ student.id }}" {% if selected and selected.id==student.id %}selected{% endif %}>{{ student.name }} · {{ student.student_number }}</option>{% endfor %}</select></label></form>
+    {% if selected %}
+        <section class="stats-grid attendance-stats"><article class="stat-card accent-cyan"><p>Overall attendance</p><h2>{{ percentage if percentage is not none else 'N/A' }}{% if percentage is not none %}%{% endif %}</h2></article><article class="stat-card accent-green"><p>Present</p><h2>{{ present }}</h2></article><article class="stat-card accent-red"><p>Absent / Leave</p><h2>{{ absent }}</h2></article></section>
+        <section class="panel attendance-form-panel">
+            <h2>Record or update attendance</h2>
+            <form method="post" class="attendance-form">
+                <input type="hidden" name="student_id" value="{{ selected.id }}">
+                <label>Subject<select name="subject_id" required><option value="">Select subject</option>{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }}</option>{% endfor %}</select></label>
+                <label>Date<input type="date" name="attendance_date" required></label>
+                <label>Status<select name="status" required><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="leave">Leave</option></select></label>
+                <label>Notes<input name="notes" maxlength="255"></label>
+                <button type="submit">Save attendance</button>
+            </form>
+            <p class="data-note">Saving for an existing student, subject and date updates the official record.</p>
+        </section>
+        <section class="panel"><h2>{{ selected.name }} attendance history</h2><div class="attendance-history">{% for record in records %}<div><time>{{ record.attendance_date }}</time><b>{{ record.subject.name if record.subject else 'Subject not recorded' }}</b><span>{{ record.status|title }}</span></div>{% else %}<p>No attendance records.</p>{% endfor %}</div></section>
+    {% endif %}
+</main>
+{% endblock %}
